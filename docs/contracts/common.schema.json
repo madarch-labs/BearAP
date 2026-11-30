@@ -1,0 +1,1110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/common.schema.json",
+  "title": "BearAP UI metadata: common types",
+  "description": "Общие типы раскладок BearAP. Описание — common.md. Версия контракта 0.2.0 (ADR-0026).",
+  "$comment": "contractVersion: 0.2.0",
+  "$defs": {
+    "ElementId": {
+      "description": "Стабильный идентификатор элемента раскладки. Часть публичного API (ADR-0017, ADR-0022, ADR-0026). Уникален в пределах раскладки. Элементы из пакетов расширений начинаются с неймспейса пакета: `acme_sms.sendSms`.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-zA-Z0-9_]*(\\.[a-z][a-zA-Z0-9_]*)*$"
+    },
+    "LayoutId": {
+      "description": "Идентификатор раскладки: `<module>/<layoutName>`. Совпадает с хвостом URL `/meta/v1/layouts/<module>/<layoutName>`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*/[a-z][a-z0-9-]*$"
+    },
+    "TranslationKey": {
+      "description": "Ключ перевода `<namespace>.<KEY>` (ADR-0031), например `crm_contacts.LBL_SAVE`.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*\\.[A-Z][A-Z0-9_]*$"
+    },
+    "Template": {
+      "description": "Строка, которая может содержать подстановки `{{root.path}}`. Корни: input, response, record, params, user; selection — только в list-layout (черновик v0).",
+      "type": "string",
+      "pattern": "^(?:[^{}]|\\{\\{\\s*(?:input|response|record|params|user|selection)(?:\\.[A-Za-z_][A-Za-z0-9_]*|\\[[0-9]+\\])*\\s*\\}\\})*$"
+    },
+    "TemplateValue": {
+      "description": "Значение параметра: шаблон или скаляр.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Template"
+        },
+        {
+          "type": [
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      ]
+    },
+    "TemplateParams": {
+      "description": "Словарь параметров, значения которых — шаблоны или скаляры.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_\\[\\]\\.-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/TemplateValue"
+      }
+    },
+    "IconKey": {
+      "description": "Ключ иконки из дизайн-системы Shell или из реестра расширений (`acme_sms.smsIcon`). Не путь к файлу.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-zA-Z0-9_-]*)*$"
+    },
+    "ExtensionKey": {
+      "description": "Ключ, зарегистрированный расширением в Реестре расширений: `vendor.module.name`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+    },
+    "EntityRef": {
+      "description": "Ссылка на описание сущности: `<module>.<entity>` (см. entity-definition.md).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9_]*$"
+    },
+    "FieldName": {
+      "description": "Имя поля из описания сущности (camelCase). Через точку — поле связанной записи: внутри сервиса — из представления `<module>_api` (ADR-0033), между сервисами — из проекции (ADR-0013), например `account.name`.",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]*(\\.[a-z][a-zA-Z0-9_]*)?$"
+    },
+    "IntentArea": {
+      "description": "Область интерфейса, в которой показывается результат интента. null — интент-действие без области. Набор закрытый (ADR-0022).",
+      "enum": [
+        "mainContent",
+        "modal",
+        "drawer",
+        "outerPage",
+        null
+      ]
+    },
+    "StandardIntentType": {
+      "description": "Стандартные типы интентов Shell (ADR-0022). Публичный API: добавление — минор, изменение семантики — мажор.",
+      "enum": [
+        "list",
+        "edit",
+        "detail",
+        "dashboard",
+        "search",
+        "saveForm",
+        "cancel",
+        "outerPage",
+        "delete",
+        "action",
+        "refresh",
+        "close"
+      ]
+    },
+    "IntentType": {
+      "description": "Стандартный тип интента или тип расширения `vendor.module.type`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StandardIntentType"
+        },
+        {
+          "$ref": "#/$defs/ExtensionKey"
+        }
+      ]
+    },
+    "IntentRequest": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/Template",
+          "description": "Адрес раскладки (`/meta/v1/layouts/...`), эндпоинта-действия (`action`) или внешний URL (`outerPage`)."
+        },
+        "entity": {
+          "$ref": "#/$defs/EntityRef",
+          "description": "Интенты записи (`edit`, `detail`, `delete`): сущность. По ней и `id` Shell сам строит URL Record API `/api/v1/{entity}/{id}` (ADR-0028, ADR-0029). В открытой раскладке доступна как `{{params.entity}}`."
+        },
+        "id": {
+          "$ref": "#/$defs/TemplateValue",
+          "description": "Интенты записи: id записи. Обязателен для `detail` и `delete`; у `edit` без id (или с пустым значением) — режим создания. В открытой раскладке доступен как `{{params.id}}`."
+        },
+        "requestParams": {
+          "$ref": "#/$defs/TemplateParams",
+          "description": "Параметры, которые получит открытая раскладка как корень `params`; для `action` — тело запроса."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Intent": {
+      "type": "object",
+      "properties": {
+        "intentArea": {
+          "$ref": "#/$defs/IntentArea"
+        },
+        "intentType": {
+          "$ref": "#/$defs/IntentType"
+        },
+        "request": {
+          "$ref": "#/$defs/IntentRequest"
+        },
+        "size": {
+          "description": "Размер области для modal и drawer.",
+          "enum": [
+            "small",
+            "medium",
+            "large",
+            "full"
+          ]
+        },
+        "preserveFrontState": {
+          "description": "Только для intentArea=mainContent: не сбрасывать front_state при навигации.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "intentArea",
+        "intentType"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "list",
+                  "dashboard",
+                  "search"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "enum": [
+                  "mainContent",
+                  "modal",
+                  "drawer"
+                ]
+              },
+              "request": {
+                "required": [
+                  "url"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "entity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "edit"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "enum": [
+                  "mainContent",
+                  "modal",
+                  "drawer"
+                ]
+              },
+              "request": {
+                "required": [
+                  "url",
+                  "entity"
+                ],
+                "properties": {
+                  "requestParams": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "entity"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "id"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "detail"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "enum": [
+                  "mainContent",
+                  "modal",
+                  "drawer"
+                ]
+              },
+              "request": {
+                "required": [
+                  "url",
+                  "entity",
+                  "id"
+                ],
+                "properties": {
+                  "requestParams": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "entity"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "id"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "outerPage"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "const": "outerPage"
+              },
+              "request": {
+                "required": [
+                  "url"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "entity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "const": null
+              },
+              "request": {
+                "required": [
+                  "url"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "entity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "delete"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "const": null
+              },
+              "request": {
+                "required": [
+                  "entity",
+                  "id"
+                ],
+                "not": {
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentType": {
+                "enum": [
+                  "saveForm",
+                  "cancel",
+                  "refresh",
+                  "close"
+                ]
+              }
+            },
+            "required": [
+              "intentType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "intentArea": {
+                "const": null
+              }
+            },
+            "not": {
+              "required": [
+                "request"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "intentArea": {
+                "enum": [
+                  "outerPage",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "intentArea"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "preserveFrontState"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "IntentList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Intent"
+      },
+      "minItems": 1
+    },
+    "Guard": {
+      "description": "Охранное условие элемента (ADR-0022). Вычисляется в Shell; отвечает только за UX.",
+      "type": "object",
+      "properties": {
+        "expression": {
+          "$ref": "expression.schema.json#/$defs/Expression",
+          "description": "Условие, при истинности которого элемент активен (ADR-0023)."
+        },
+        "effect": {
+          "description": "Что сделать, если условие ложно.",
+          "enum": [
+            "hide",
+            "disable",
+            "block"
+          ],
+          "default": "block"
+        },
+        "message": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "messageText": {
+          "type": "string"
+        },
+        "otherwise": {
+          "$ref": "#/$defs/IntentList",
+          "description": "Только для effect=block: интенты, которые выполняются вместо основных."
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "message",
+              "messageText"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "effect": {
+                "enum": [
+                  "hide",
+                  "disable"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "otherwise"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "LabelExclusive": {
+      "description": "label и labelText взаимоисключающие.",
+      "not": {
+        "required": [
+          "label",
+          "labelText"
+        ]
+      }
+    },
+    "LabelRequired": {
+      "description": "Нужен ровно один из label / labelText.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/LabelExclusive"
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "label"
+              ]
+            },
+            {
+              "required": [
+                "labelText"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "Button": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": {
+          "enum": [
+            "button",
+            "dropdown"
+          ],
+          "default": "button"
+        },
+        "label": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "$ref": "#/$defs/Template"
+        },
+        "labelParams": {
+          "$ref": "#/$defs/TemplateParams"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconKey"
+        },
+        "iconOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "variant": {
+          "enum": [
+            "primary",
+            "secondary",
+            "tertiary",
+            "danger"
+          ],
+          "default": "secondary"
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "guard": {
+          "$ref": "#/$defs/Guard"
+        },
+        "intents": {
+          "$ref": "#/$defs/IntentList"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Button"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/LabelRequired"
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dropdown"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "children"
+            ],
+            "not": {
+              "required": [
+                "intents"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "intents"
+            ],
+            "not": {
+              "required": [
+                "children"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "ButtonGroup": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Button"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "buttons"
+      ],
+      "additionalProperties": false
+    },
+    "Crumb": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": {
+          "enum": [
+            "link",
+            "text",
+            "field"
+          ]
+        },
+        "label": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "$ref": "#/$defs/Template"
+        },
+        "labelParams": {
+          "$ref": "#/$defs/TemplateParams"
+        },
+        "field": {
+          "$ref": "#/$defs/FieldName"
+        },
+        "intents": {
+          "$ref": "#/$defs/IntentList"
+        },
+        "guard": {
+          "$ref": "#/$defs/Guard"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/LabelExclusive"
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "link"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "intents"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "label"
+                ]
+              },
+              {
+                "required": [
+                  "labelText"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "intents"
+              ]
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "label"
+                ]
+              },
+              {
+                "required": [
+                  "labelText"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "field"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "field"
+            ],
+            "not": {
+              "required": [
+                "intents"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "PageTitle": {
+      "description": "Заголовок страницы: иконка, крошки, кнопки.",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "$ref": "#/$defs/IconKey"
+        },
+        "firstRow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Crumb"
+          },
+          "minItems": 1
+        },
+        "secondRow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Crumb"
+          }
+        },
+        "titleButtons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Button"
+          }
+        }
+      },
+      "required": [
+        "firstRow"
+      ],
+      "additionalProperties": false
+    },
+    "RecordDataSource": {
+      "description": "Нестандартный источник данных одной записи (ADR-0028). Нужен, только если запись берётся не из стандартного Record API `/api/v1/{entity}/{id}`; тогда раскладка и данные загружаются последовательно.",
+      "type": "object",
+      "properties": {
+        "api": {
+          "$ref": "#/$defs/Template",
+          "description": "URL записи, например `/api/v1/crm_contacts.contact/{{params.id}}/relationships/primaryAddress`. Шаблоны вычисляются по `params` (в них есть `entity` и `id` интента)."
+        },
+        "createApi": {
+          "$ref": "#/$defs/Template",
+          "description": "Только edit: URL коллекции для создания записи, например `/api/v1/crm_contacts.contact`."
+        }
+      },
+      "required": [
+        "api"
+      ],
+      "additionalProperties": false
+    },
+    "WidgetKey": {
+      "description": "Ключ компонента отображения: стандартный (`textarea`, `richText`, ...) или из расширения `vendor.module.name`.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$"
+        },
+        {
+          "$ref": "#/$defs/ExtensionKey"
+        }
+      ]
+    },
+    "FieldCell": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": {
+          "const": "field"
+        },
+        "field": {
+          "$ref": "#/$defs/FieldName"
+        },
+        "label": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "type": "string"
+        },
+        "help": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "placeholder": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "widget": {
+          "$ref": "#/$defs/WidgetKey"
+        },
+        "variant": {
+          "enum": [
+            "default",
+            "heading"
+          ],
+          "default": "default"
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "inlineEdit": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/TemplateValue"
+        },
+        "colSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "rowSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "guard": {
+          "$ref": "#/$defs/Guard"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "field"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/LabelExclusive"
+        }
+      ]
+    },
+    "SpacerCell": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": {
+          "const": "spacer"
+        },
+        "colSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "WidgetCell": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": {
+          "const": "widget"
+        },
+        "widget": {
+          "$ref": "#/$defs/ExtensionKey"
+        },
+        "props": {
+          "$ref": "#/$defs/TemplateParams"
+        },
+        "colSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "rowSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "guard": {
+          "$ref": "#/$defs/Guard"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "widget"
+      ],
+      "additionalProperties": false
+    },
+    "Cell": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FieldCell"
+        },
+        {
+          "$ref": "#/$defs/SpacerCell"
+        },
+        {
+          "$ref": "#/$defs/WidgetCell"
+        }
+      ]
+    },
+    "PanelRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cell"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "cells"
+      ],
+      "additionalProperties": false
+    },
+    "Panel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "label": {
+          "$ref": "#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "type": "string"
+        },
+        "collapsible": {
+          "type": "boolean",
+          "default": false
+        },
+        "collapsed": {
+          "type": "boolean",
+          "default": false
+        },
+        "guard": {
+          "$ref": "#/$defs/Guard"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PanelRow"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/LabelExclusive"
+        }
+      ]
+    }
+  }
+}

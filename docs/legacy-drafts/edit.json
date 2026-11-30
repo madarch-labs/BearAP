@@ -1,0 +1,210 @@
+{
+  "title": {
+    "icon": "Users", //или одно из них(icon или icon_uri) должно быть null
+    "icon_uri": "/modules/crm_contacts/icons/edit/header/Users.svg",
+    "first_row": [
+      {
+        "type": "link",
+        "lbl": {
+          "type": "string",
+          "value": "Контакты"
+        },
+        "intents": [
+          {
+            "intentArea": "MainContent",
+            "intentType": "list",
+            "request": {
+              "url": "/meta-service/list/crm_contacts/main-list",
+              "request_params": {
+                "save_query": "true",
+                "offset": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "link",
+        "lbl": {
+          "type": "string",
+          "value": "Смирнов Дмитрий"
+        },
+        "intents": [
+          {
+            "intentArea": "MainContent",
+            "intentType": "detail",
+            "request": {
+              "url": "/meta-service/detail/crm_contacts/main-detail-view/550e8400-e29b-41d4-a716-446655440000",
+              "request_params": {
+                "save_query": "true",
+                "offset": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "lbl": {
+          "type": "string",
+          "value": "Редактирование"
+        }
+      }
+    ],
+    "second_row": [
+      {
+        "type": "text",
+        "lbl": {
+          "type": "string",
+          "value": "Посл. изменение"
+        }
+      },
+      {
+        "type": "text",
+        "lbl": {
+          "type": "string",
+          "value": "21.12.2023 15:30"
+        }
+      }
+    ],
+    "title_buttons": [
+      {
+        "name": "cancel",
+        "type": "menu_button",
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "lbl": {
+          "type": "string",
+          "value": "Отменить"
+        },
+        "intents": [
+          {
+            "intentArea": null,
+            "intentType": "cancel"
+          }
+        ]
+      },
+      {
+        "name": "save",
+        "type": "menu_button",
+        "colorVisualClass": "darkblue",
+        "sizeVisualClass": "big",
+        "lbl": {
+          "name": "LBL_SAVE",
+          "type": "string",
+          "value": "Сохранить"
+        },
+        "intents": [
+          {
+            "intentArea": null,
+            "intentType": "SaveForm",
+            "request": {
+              "url": "/crm_entity_service/contacts/save"
+            }
+          },
+          {
+            "intentArea": "MainContent",
+            "intentType": "detail",
+            "request": {
+              "url": "/meta-service/detail/crm_contacts/detail/{$responce.id}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "form": {
+    "schema": {
+      "columns": 2
+    },
+    "panels": [
+      {
+        "panel_id": "lbl_header_panel",
+        "lbl": null,
+        "collapsed": false,
+        "rows": [
+          [
+            {
+              "required": false,
+              "name": "photo",
+              "type": "image",
+              "comments": "Фотография",
+              "help": "",
+              "rowSize": 3,
+              "actions": {
+                "link": "/photo/d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "delete": "/crm_entity_service/contacts/d2615a6c-2274-5861-d32c-6582d1e0e5b4/photo"
+              },
+              "value": "-_2.png",
+              "lbl": "Фотография"
+            }
+          ]
+        ]
+      },
+      {
+        "panel_id": "lbl_main_panel",
+        "lbl": "Основная информация",
+        "rows": [
+          [
+            {
+              "required": false,
+              "name": "last_name",
+              "type": "varchar",
+              "comments": "Фамилия",
+              "help": "",
+              "value": "Коньков",
+              "actions": null,
+              "lbl": "Фамилия"
+            },
+            {
+              "required": false,
+              "name": "birth_date",
+              "type": "date",
+              "comments": "Дата рождения",
+              "help": "",
+              "actions": null,
+              "value": "20.08.1983",
+              "lbl": "Дата рождения"
+            }
+          ],
+          [
+            {
+              "required": true,
+              "name": "first_name",
+              "type": "varchar",
+              "comments": "Имя",
+              "help": "",
+              "actions": null,
+              "value": "Максим",
+              "lbl": "Имя"
+            },
+            {
+              "required": false,
+              "name": "gender",
+              "type": "enum",
+              "comments": "Пол",
+              "help": "",
+              "options": {
+                "MALE": "Мужской",
+                "FEMALE": "Женский"
+              },
+              "value": "MALE",
+              "lbl": "Пол"
+            }
+          ]
+        ]
+      }
+    ],
+    "hidden_fields": [
+      {
+        "required": false,
+        "name": "created_from_call_id",
+        "type": "id",
+        "comments": "id звонка из которого создан контакт",
+        "help": "",
+        "value": "",
+        "lbl": "Создан из звонка"
+      }
+    ]
+  }
+}

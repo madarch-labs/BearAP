@@ -1,0 +1,61 @@
+@startuml c4-l3-shell
+!include <C4/C4_Component.puml>
+
+title BearAP — Shell (C4 L3)
+
+Person(user, "Пользователь", "Работает в браузере")
+Container(gateway, "Gateway", "Kernel / SwooleApp", "JWT, маршрутизация к Meta и доменным сервисам (по реестру модулей), статика Shell и remotes, SSE-канал (ADR-0037)")
+
+Container_Boundary(shell, "Shell (React + TypeScript, Module Federation 2.0)") {
+  Component(bootstrap, "Bootstrap", "TypeScript", "Старт приложения: загружает из Meta меню и список включённых remotes, регистрирует их")
+  Component(mf, "MF runtime", "@module-federation/enhanced", "Загружает remotes по манифестам в рантайме; singleton: react, дизайн-система, SDK платформы")
+  Component(registry, "Extension Registry", "TypeScript", "Ключ → тип интента, тип поля, виджет, перехватчик, переопределение стандартного компонента")
+  Component(router, "Router", "TypeScript", "URL /app/~<intentType>/~<uri> + front_state ↔ интент основной области")
+  Component(dispatcher, "Intent Dispatcher", "TypeScript", "Единая точка исполнения интентов в областях: основной контент, модальное окно, боковая панель")
+  Component(interceptors, "Interceptor chain", "TypeScript", "Перехватчики before / around / after по селектору (раскладка, id элемента, intentType): continue / abort(error) / replace(intents[]); ошибка или таймаут 3 с: before/around — fail-closed, after — fail-open")
+  Component(guards, "Guard evaluator", "TypeScript", "Expression (JSON-дерево условий) → JS; guard из метаданных элемента")
+  Component(renderer, "Layout Renderer", "React", "Рисует раскладку: компоненты по ключам из Extension Registry; сужает её по meta.readOnlyFields / hiddenFields / allowedActions из ответа")
+  Component(std, "Стандартные компоненты", "React", "Страницы list / edit / detail / dashboard; стандартные типы полей и виджеты")
+  Component(data, "Data client", "TypeScript, SDK", "Record API: /api/v1/{entity}[/{id}] из entity + id интента (параллельно с раскладкой), q=, POST /query, действия; JWT, 401 → refresh; ошибки RFC 9457")
+  Component(i18n, "i18n", "TypeScript", "Словарь текущего языка; ключи перевода из метаданных → тексты")
+  Component(sbus, "Shell Event Bus", "TypeScript", "Внутрибраузерные события между компонентами и remotes")
+
+  Component(remotes, "Remotes модулей и пакетов", "MF 2.0 remote", "Новые типы полей, виджеты, страницы, перехватчики")
+  Component(studio, "Studio-remote", "MF 2.0 remote", "Редактор раскладок, полей, сущностей, правил; Studio API в Meta")
+}
+
+Rel(user, router, "Открывает URL, кликает", "HTTPS")
+
+Rel(bootstrap, gateway, "Меню, список remotes (Meta)", "HTTP/JSON")
+Rel(bootstrap, mf, "Регистрирует remotes")
+Rel(bootstrap, i18n, "Загрузка словаря")
+Rel(mf, gateway, "Статика remotes", "HTTPS")
+Rel(mf, remotes, "Загружает")
+Rel(mf, studio, "Загружает")
+Rel(remotes, registry, "Регистрируют типы, виджеты, перехватчики")
+Rel(studio, registry, "Регистрирует страницы Studio")
+Rel(std, registry, "Зарегистрированы по стандартным ключам")
+
+Rel(router, dispatcher, "Интент из URL")
+Rel(dispatcher, router, "Синхронизирует URL основной области")
+Rel(dispatcher, guards, "Проверка guard")
+Rel(dispatcher, interceptors, "Цепочка перехватчиков")
+Rel(interceptors, registry, "Поиск по селектору")
+Rel(dispatcher, renderer, "Показ в области интента")
+Rel(renderer, gateway, "Раскладка (Meta)", "HTTP/JSON")
+Rel(renderer, registry, "Компонент по ключу")
+Rel(renderer, i18n, "Тексты по ключам")
+Rel(renderer, std, "Рисует")
+Rel(renderer, remotes, "Рисует")
+Rel(std, data, "Данные записей")
+Rel(remotes, data, "Данные, свои действия")
+Rel(std, dispatcher, "Новые интенты (клики)")
+Rel(remotes, dispatcher, "Новые интенты")
+Rel(data, gateway, "Record API, действия", "HTTP/JSON")
+Rel(gateway, data, "События: раскладка изменилась, операция завершена, доступ изменён", "SSE")
+Rel(studio, gateway, "Studio API (Meta)", "HTTP/JSON")
+Rel(std, sbus, "Публикует / слушает")
+Rel(remotes, sbus, "Публикует / слушает")
+
+SHOW_LEGEND()
+@enduml

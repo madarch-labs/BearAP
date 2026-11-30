@@ -1,0 +1,128 @@
+{
+  "$schema": "https://bearap.dev/contracts/access-policy.schema.json",
+  "id": "crm_contacts.salesManager",
+  "label": "crm_contacts.LBL_ROLE_SALES_MANAGER",
+  "description": "crm_contacts.LBL_ROLE_SALES_MANAGER_HELP",
+  "version": "1.2.0",
+  "layer": { "source": "module", "sourceId": "crm_contacts", "since": "1.0.0" },
+  "permissions": [
+    {
+      "id": "contactViewBranch",
+      "entity": "crm_contacts.contact",
+      "action": "view",
+      "effect": "allow",
+      "scope": "all",
+      "condition": {
+        "field": "record.branchId", "operator": "in", "valueType": "field", "value": "user.branchIds"
+      }
+    },
+    {
+      "id": "contactCreateBranch",
+      "entity": "crm_contacts.contact",
+      "action": "create",
+      "effect": "allow",
+      "condition": {
+        "field": "record.branchId", "operator": "in", "valueType": "field", "value": "user.branchIds"
+      }
+    },
+    {
+      "id": "contactEditOwn",
+      "entity": "crm_contacts.contact",
+      "action": "edit",
+      "effect": "allow",
+      "scope": "owner"
+    },
+    {
+      "id": "contactEditSupervisedActive",
+      "entity": "crm_contacts.contact",
+      "action": "edit",
+      "effect": "allow",
+      "condition": {
+        "logicalOperator": "and",
+        "conditions": [
+          { "id": "userIsSupervisor", "field": "record.supervisorId", "operator": "equals", "valueType": "field", "value": "user.id" },
+          { "id": "statusIsActive", "field": "record.status", "operator": "equals", "value": "active" }
+        ]
+      }
+    },
+    {
+      "id": "contactEditNoMoveOutOfBranch",
+      "entity": "crm_contacts.contact",
+      "action": "edit",
+      "effect": "deny",
+      "condition": {
+        "logicalOperator": "not",
+        "conditions": [
+          { "field": "new.branchId", "operator": "in", "valueType": "field", "value": "user.branchIds" }
+        ]
+      }
+    },
+    {
+      "id": "contactDeleteOwnLeads",
+      "entity": "crm_contacts.contact",
+      "action": "delete",
+      "effect": "allow",
+      "scope": "owner",
+      "condition": { "field": "record.status", "operator": "equals", "value": "lead" }
+    },
+    {
+      "id": "contactExportSubordinates",
+      "entity": "crm_contacts.contact",
+      "action": "export",
+      "effect": "allow",
+      "scope": "subordinates"
+    },
+    {
+      "id": "contactExportNoLegal",
+      "entity": "crm_contacts.contact",
+      "action": "export",
+      "effect": "deny",
+      "condition": { "field": "record.tags", "operator": "contains", "value": "legal" }
+    },
+    {
+      "id": "contactMergeOwn",
+      "entity": "crm_contacts.contact",
+      "action": "action:merge",
+      "effect": "allow",
+      "scope": "owner"
+    },
+    {
+      "id": "accountViewTeam",
+      "entity": "crm_accounts.account",
+      "action": "view",
+      "effect": "allow",
+      "scope": "ownerOrTeam"
+    }
+  ],
+  "fieldPermissions": [
+    {
+      "id": "creditLimitView",
+      "entity": "crm_contacts.contact",
+      "field": "creditLimit",
+      "access": "view",
+      "effect": "allow"
+    },
+    {
+      "id": "creditLimitEditWhileLead",
+      "entity": "crm_contacts.contact",
+      "field": "creditLimit",
+      "access": "edit",
+      "effect": "allow",
+      "condition": { "field": "record.status", "operator": "equals", "value": "lead" }
+    },
+    {
+      "id": "isVipReadOnly",
+      "entity": "crm_contacts.contact",
+      "field": "isVip",
+      "access": "view",
+      "effect": "allow"
+    },
+    {
+      "id": "passportScanHidden",
+      "entity": "crm_contacts.contact",
+      "field": "passportScan",
+      "access": "view",
+      "effect": "deny"
+    }
+  ]
+}

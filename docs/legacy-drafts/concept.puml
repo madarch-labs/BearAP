@@ -1,0 +1,55 @@
+@startuml
+!include <C4/C4_Container.puml>
+
+title НОТА ЮНИОН — Container diagram (C2)
+
+skinparam ArrowMessageAlignment center
+
+' --- Пользователи ---
+Person(users, "Пользователи")
+
+Container(front, "UIApp", "JS", "web версия приложения")
+
+Container(appGateway, "AppGateway", "Swoole", "Проверка JWT и возможные кеши запросов")
+
+' --- Система ---
+System_Boundary(bearCRM, "BearCRM") {
+
+Container(metaService, "MetaBeenModel", "SwooleApp", "Схема мета Моделей объектов, страниц, панелей")
+
+Container(userAndACL, "UserAndACLService", "SwooleApp", "Пользователи и Роли")
+
+Container(mainEntity, "EntityService", "SwooleApp", "1 или более сервисов, которые отвечают за бизнес сущности внутри системы, контакты, контрагенты, и др. Они работают с базой и логика работы с сущностями именно тут")
+ 
+Container(dataBus, "Data Bus", "Redis","streams")
+
+
+
+
+}
+
+' --- Связи UI ---
+
+Rel(users, front, "Используют", "HTTPS")
+
+Rel(front, appGateway, "Используют", "HTTPS")
+
+Rel(appGateway, metaService, "Формирование метаданных для страниц", "HTTPS")
+
+Rel(appGateway, userAndACL, "данные по пользователям и их ролевой модели, справочники", "HTTPS")
+
+Rel(appGateway, mainEntity, "получение справочных данных", "HTTPS")
+
+Rel(metaService, mainEntity, "получение данных объектов на странице", "HTTPS")
+
+Rel(metaService, userAndACL, "получение данных объектов на странице", "HTTPS")
+
+BiRel(metaService, dataBus, "Используют", "tcpRedis")
+
+BiRel(appGateway, dataBus, "Используют", "tcpRedis")
+
+BiRel(userAndACL, dataBus, "Используют", "tcpRedis")
+
+BiRel(mainEntity, dataBus, "Используют", "tcpRedis")
+
+@enduml

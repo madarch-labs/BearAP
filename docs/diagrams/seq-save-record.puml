@@ -1,0 +1,77 @@
+@startuml seq-save-record
+title Сохранение записи: хуки, аудит и outbox в одной транзакции, доменные и интеграционные события (ADR-0014, ADR-0004, ADR-0036)
+autonumber
+
+actor "Пользователь" as U
+participant "Shell" as Shell
+participant "Gateway" as GW
+box "CRM — доменный сервис (Kernel)" #F5F5F5
+  participant "Record API" as API
+  participant "Policy Engine" as Policy
+  participant "Hook Pipeline\n(модули, пакеты)" as Hooks
+  participant "Audit hook\n(стандартный)" as Audit
+  participant "Record Repository" as Repo
+  participant "Domain Event\nDispatcher" as DED
+  participant "Outbox relay" as Relay
+end box
+database "PostgreSQL" as PG
+queue "EventBus\n(Redis Streams → NATS)" as Bus
+participant "Консьюмеры\n(WPS Bridge, File Storage,\nпроекции других сервисов)" as Cons
+
+U -> Shell : «Сохранить»
+Shell -> Shell : Intent Dispatcher: интент saveForm\n(guard, перехватчики — только UX;\nbefore/around fail-closed, ADR-0022)
+Shell -> GW : PATCH /api/v1/crm_contacts.contact/{id} (JWT)
+GW -> GW : проверить JWT и отозванные сессии; correlationId;\nсервис-владелец по реестру модулей (ADR-0035)
+GW -> API : PATCH /api/v1/crm_contacts.contact/{id}\n(correlationId, causationId)
+API -> API : Request Context; accessVersion совпадает (иначе 401);\nсущность не в окне изменения схемы (иначе UI → 503)
+
+API -> Repo : текущие значения записи
+Repo -> PG : SELECT
+PG --> Repo : запись
+API -> Policy : право edit на сущность; политика edit\nпо текущим (и при необходимости новым) значениям;\nправо изменения каждого поля (с условием);\nневидимые поля не меняются
+alt запись скрыта политикой
+  Policy --> API : не видна
+  API --> GW : 404, RFC 9457
+  GW --> Shell : ошибка
+  Shell --> U : запись не найдена
+else запрещено (deny overrides)
+  Policy --> API : отказ
+  API --> GW : 403, RFC 9457
+  GW --> Shell : ошибка
+  Shell --> U : сообщение об ошибке
+else разрешено
+  Policy --> API : ok
+  API -> PG : BEGIN
+  API -> Hooks : beforeSave (может изменить данные или отменить;\nзакрытые поля — только asSystem(); глубина ≤ 8)
+  Hooks --> API : данные / отмена
+  API -> Hooks : validate (описание сущности, правила Studio: Expression → PHP)
+  Hooks --> API : ok / ошибки валидации
+  API -> Repo : сохранить
+  Repo -> PG : UPDATE crm_contacts.contacts ...
+  API -> Hooks : afterSave (в транзакции)
+  Hooks -> Audit : стандартный хук аудита
+  Audit -> PG : INSERT в таблицу аудита CRM\n(sensitive поля маскированы; asSystem() → id пакета)
+  Repo -> PG : INSERT outbox: RecordUpdated (eventId UUID v7,\nschemaVersion, correlationId, causationId);\nsensitive поля — только факт изменения, без значений
+  API -> PG : COMMIT
+  API -> DED : доменное событие RecordUpdated (в процессе, после коммита)
+  DED -> DED : подписчики — модули и пакеты этого сервиса\n(at-most-once: при падении процесса теряется)
+  API --> GW : 200 { data, meta }
+  GW --> Shell : 200
+  Shell --> U : сохранено
+end
+
+== асинхронно ==
+Relay -> PG : выбрать неотправленные записи outbox
+Relay -> Bus : publish RecordUpdated
+Relay -> PG : отметить отправленными
+Bus -> Cons : RecordUpdated
+Cons -> Cons : идемпотентная обработка (по eventId)
+
+note over API, Audit
+  Отмена в любом хуке или ошибка валидации → ROLLBACK,
+  ответ RFC 9457; ни аудита, ни outbox, ни доменных событий нет.
+  Аудит атомарен с изменением (ADR-0036). Неотменяемые
+  побочные эффекты — хуком или через outbox, не доменным
+  событием (ADR-0014).
+end note
+@enduml

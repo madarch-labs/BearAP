@@ -1,0 +1,68 @@
+@startuml seq-studio-add-field
+title Studio: добавление поля — Meta → Schema Migrator доменного сервиса, окно изменения схемы (ADR-0016, ADR-0024, ADR-0010)
+autonumber
+
+actor "Администратор" as A
+participant "Studio-remote\n(Shell)" as Studio
+participant "Gateway" as GW
+participant "Meta\n(Studio API)" as Meta
+participant "CRM: Schema Migrator\n(Kernel, координатор)" as Mig
+participant "CRM: Record API\n(любая реплика)" as API
+participant "Schema cache\n(все реплики CRM)" as Cache
+database "PostgreSQL" as PG
+queue "EventBus" as Bus
+actor "UI-клиент\n(azp = Shell)" as UIc
+actor "API-клиент\n(azp = API-клиент)" as APIc
+
+A -> Studio : добавить поле в «Контакт»
+Studio -> GW : POST Studio API: новое поле xInn (JWT)
+GW -> Meta : изменение описания сущности crm_contacts.contact
+Meta -> Meta : проверка; имя поля Studio — с префиксом x (ADR-0035);\nслой кастомизации инстанса; запись в журнал изменений
+Meta -> Mig : команда: изменить схему crm_contacts.contact\n(сервис-владелец — по реестру модулей)
+Mig -> PG : pg_try_advisory_lock — DDL применяет один координатор
+PG --> Mig : lock получен
+Mig -> PG : открыть окно для crm_contacts.contact\n(состояние окна в PostgreSQL — видно всем репликам)
+
+group Окно открыто: чтение работает, запись в contact приостановлена
+  UIc -> API : PATCH /api/v1/crm_contacts.contact/{id}
+  API -> API : окно открыто; azp в JWT = Shell → UI-запрос
+  API --> UIc : 503, problem type schema-change-in-progress\n(«технические работы, повторите»)
+
+  APIc -> API : PATCH /api/v1/crm_contacts.contact/{id}
+  API -> API : azp = API-клиент → в очередь
+  API -> PG : INSERT в очередь окна (исходный порядок)
+  API -> API : держать соединение до N = 10 с
+  alt окно не закрылось за 10 с
+    API --> APIc : 202 Accepted + operationId
+  end
+
+  Mig -> PG : BEGIN; ALTER TABLE crm_contacts.contacts ADD COLUMN x_inn ...; COMMIT\n(транзакционный DDL, настоящая колонка в таблице модуля-владельца)
+  Mig -> Bus : SchemaChanged(crm_contacts.contact, версия) — через outbox
+  Bus -> Cache : SchemaChanged
+  Cache -> Meta : загрузить описание crm_contacts.contact
+  Meta --> Cache : новое описание
+end
+
+Mig -> PG : закрыть окно
+loop очередь окна в исходном порядке
+  Mig -> API : выполнить запрос из очереди
+  alt проходит валидацию по новой схеме
+    API -> PG : запись; статус operationId = выполнено
+  else не проходит
+    API -> PG : статус operationId = ошибка
+  end
+end
+API --> APIc : ответ в удержанном соединении,\nлибо результат по GET /api/v1/operations/{operationId} и событию
+Mig -> PG : pg_advisory_unlock
+Mig --> Meta : результат: схема изменена (или ошибка DDL — окно закрыто, откат)
+Meta --> GW : поле применено
+GW --> Studio : ok
+Studio --> A : поле доступно; раскладки — черновик → предпросмотр → публикация
+
+note over Meta, Mig
+  Изменение запускает Meta командой Schema Migrator
+  доменного сервиса-владельца; SchemaChanged публикует
+  Migrator; UI и API различаются по claim azp (ADR-0016).
+  Имена: ADR-0035.
+end note
+@enduml

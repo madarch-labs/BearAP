@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/list-layout.schema.json",
+  "title": "BearAP UI metadata: list layout (draft v0)",
+  "description": "Раскладка списка записей. ЧЕРНОВИК v0: может меняться без мажорного повышения версии до 1.0. Описание — list-layout.md.",
+  "$comment": "contractVersion: 0.0.2 (draft)",
+  "type": "object",
+  "properties": {
+    "layoutType": {
+      "const": "list"
+    },
+    "layoutId": {
+      "$ref": "common.schema.json#/$defs/LayoutId"
+    },
+    "dataSource": {
+      "$ref": "#/$defs/ListDataSource"
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/PageTitle"
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Column"
+      },
+      "minItems": 1
+    },
+    "quickSearch": {
+      "$ref": "#/$defs/QuickSearch"
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Filter"
+      }
+    },
+    "massActions": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Button"
+      }
+    },
+    "rowIntents": {
+      "$ref": "common.schema.json#/$defs/IntentList"
+    },
+    "rowActions": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Button"
+      }
+    }
+  },
+  "required": [
+    "layoutType",
+    "layoutId",
+    "dataSource",
+    "columns"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ListDataSource": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "api": {
+          "$ref": "common.schema.json#/$defs/Template",
+          "description": "URL коллекции Record API, например `/api/v1/crm_contacts.contact`."
+        },
+        "query": {
+          "description": "Постоянные параметры запроса Record API: `filter[field]`, `filter[field][op]`, `sort`. Значения — шаблоны; для операторов-списков (`in`, `between`) — массив.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(filter\\[[a-z][a-zA-Z0-9_]*(\\.[a-z][a-zA-Z0-9_]*)?\\](\\[[a-z][a-zA-Z]*\\])?|sort)$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/TemplateValue"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/TemplateValue"
+                },
+                "minItems": 1
+              }
+            ]
+          }
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 20,
+          "description": "page[size] Record API."
+        }
+      },
+      "required": [
+        "entity",
+        "api"
+      ],
+      "additionalProperties": false
+    },
+    "Column": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/ElementId"
+        },
+        "field": {
+          "$ref": "common.schema.json#/$defs/FieldName"
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "type": "string"
+        },
+        "widget": {
+          "$ref": "common.schema.json#/$defs/WidgetKey"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 24,
+          "description": "Ширина в px; без значения — авто."
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "sortable": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultHidden": {
+          "type": "boolean",
+          "default": false
+        },
+        "intents": {
+          "$ref": "common.schema.json#/$defs/IntentList"
+        },
+        "guard": {
+          "$ref": "common.schema.json#/$defs/Guard"
+        }
+      },
+      "required": [
+        "id",
+        "field"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/LabelExclusive"
+        }
+      ]
+    },
+    "Operator": {
+      "description": "Оператор фильтра Record API (см. record-api.md).",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z]*$"
+    },
+    "Filter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/ElementId"
+        },
+        "field": {
+          "$ref": "common.schema.json#/$defs/FieldName"
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "type": "string"
+        },
+        "operators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Operator"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "defaultOperator": {
+          "$ref": "#/$defs/Operator"
+        },
+        "defaultValue": {
+          "$ref": "common.schema.json#/$defs/TemplateValue"
+        },
+        "quick": {
+          "type": "boolean",
+          "default": false
+        },
+        "widget": {
+          "$ref": "common.schema.json#/$defs/WidgetKey"
+        }
+      },
+      "required": [
+        "id",
+        "field",
+        "operators"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/LabelExclusive"
+        }
+      ]
+    },
+    "QuickSearch": {
+      "description": "Строка быстрого поиска. Shell передаёт введённый текст параметром `q=` Record API; ищется по полям, помеченным `searchable` в описании сущности (ADR-0029).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/ElementId"
+        },
+        "placeholder": {
+          "$ref": "common.schema.json#/$defs/TranslationKey"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

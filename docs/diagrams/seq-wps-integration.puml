@@ -1,0 +1,48 @@
+@startuml seq-wps-integration
+title Интеграция с WPS через WPS Bridge и защита от циклов по цепочке причинности (ADR-0021, ADR-0014)
+autonumber
+
+participant "CRM — доменный сервис" as CRM
+queue "EventBus" as Bus
+participant "WPS Bridge\n(сервис-расширение)" as Bridge
+queue "Стрим WPS\ncrm_events" as Stream
+participant "WPS\n(Workflow-Processing-Service)" as WPS
+participant "Gateway" as GW
+participant "Identity & Access" as IAM
+
+== Изменение записи пользователем ==
+CRM -> CRM : PATCH contacts/{id}: COMMIT + outbox
+CRM -> Bus : RecordUpdated(contacts, id)\ncorrelationId = C1, causationId = R1 (запрос пользователя)
+Bus -> Bridge : RecordUpdated (consumer group)
+Bridge -> Bridge : идемпотентность по eventId;\nперевод в формат стрима WPS (псевдонимы имён — ADR-0035)
+Bridge -> Stream : событие (запись, изменения, цепочка C1 / R1)
+Stream -> WPS : событие
+WPS -> WPS : процесс: триггер → условие → действие
+
+== Действие процесса ==
+WPS -> Bridge : REST в стиле JSON:API: PATCH contacts/{id}\nзаголовки X-WPS-* (процесс, исходное событие)
+Bridge -> IAM : OAuth2 client credentials — токен служебного пользователя\n(свои роли, ADR-0006)
+IAM --> Bridge : access JWT
+Bridge -> GW : PATCH /api/v1/contacts/{id} (JWT служебного пользователя)\ncorrelationId = C1, causationId = id события RecordUpdated
+GW -> CRM : запрос
+CRM -> CRM : политики и хуки как для любого пользователя;\nCOMMIT + outbox
+CRM --> GW : 200
+GW --> Bridge : 200
+Bridge --> WPS : ответ JSON:API
+
+== Новое событие несёт цепочку ==
+CRM -> Bus : RecordUpdated\ncorrelationId = C1, causationId = запрос WPS
+Bus -> Bridge : RecordUpdated
+Bridge -> Stream : событие с цепочкой (wps_origin)
+Stream -> WPS : событие
+WPS -> WPS : источник — собственное действие процесса:\nповторный запуск отсекается, цикла нет
+
+note over Bridge
+  Контракт WPS не меняется под платформу.
+  Bridge тонкий: Record API близок к ожиданиям WPS (ADR-0029).
+  Внешние ограничения WPS на имена обходятся
+  псевдонимами в Bridge (ADR-0035).
+  Точные имена X-WPS-* и их соответствие causationId / wps_origin
+  в ADR не зафиксированы.
+end note
+@enduml

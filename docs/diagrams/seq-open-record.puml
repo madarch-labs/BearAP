@@ -1,0 +1,66 @@
+@startuml seq-open-record
+title Открытие карточки записи: раскладка по layoutId и запись по entity + id параллельно; наложение meta.* (ADR-0028)
+autonumber
+
+actor "Пользователь" as U
+participant "Shell\n(Router, Intent Dispatcher,\nLayout Renderer)" as Shell
+participant "Gateway" as GW
+participant "Meta" as Meta
+database "Redis\n(кеш раскладок)" as Redis
+participant "CRM — доменный сервис\n(Kernel)" as CRM
+database "PostgreSQL\n(схема crm_contacts)" as PG
+
+U -> Shell : открыть /app/detail/...
+Shell -> Shell : Router → интент detail(entity = crm_contacts.contact, id)\nIntent Dispatcher → guard / перехватчики\n(before/around: ошибка или таймаут 3 с — fail-closed, ADR-0022)
+Shell -> Shell : стандартный URL Record API из entity + id —\nраскладка для этого не нужна (ADR-0028, ADR-0029)
+
+par Раскладка по layoutId
+  Shell -> GW : GET раскладку detail (layoutId) (JWT)
+  GW -> GW : проверить JWT (JWKS) и список отозванных сессий
+  GW -> Meta : GET раскладку (пользователь, роли)
+  Meta -> Redis : GET по ключу (раскладка, набор ролей, версия слоёв)
+  alt кеш есть
+    Redis --> Meta : раскладка
+  else кеша нет
+    Meta -> Meta : собрать слои патчей по стабильным id:\nмодуль → пакеты → Studio → роль
+    Meta -> Meta : убрать поля и действия, недоступные ролям\n(максимум по роли — 1-е место применения прав)
+    Meta -> Redis : SET по ключу
+  end
+  Meta -> Meta : наложить слой пользовательских настроек\n(после кеша)
+  Meta --> GW : раскладка (ключи перевода, ключи компонентов)
+  GW --> Shell : раскладка
+else Запись по entity + id
+  Shell -> GW : GET /api/v1/crm_contacts.contact/{id}?fields=... (JWT, correlationId)
+  GW -> GW : проверить JWT; сервис-владелец —\nпо реестру модулей из Meta (ADR-0035)
+  GW -> CRM : GET /api/v1/crm_contacts.contact/{id}
+  CRM -> CRM : Request Context; accessVersion из JWT\nсовпадает с кешем (иначе 401 → refresh, ADR-0034)
+  CRM -> CRM : Policy Engine: CompiledPolicy и атрибуты\nпользователя из кеша; право read;\nполитика → SQL-условие (Expression → SQL)
+  CRM -> PG : SELECT ... WHERE id = :id AND [условие политики]
+  PG --> CRM : строка или пусто
+  alt запись доступна
+    CRM -> CRM : убрать значения полей без права просмотра;\nвычислить meta.readOnlyFields, meta.hiddenFields,\nmeta.allowedActions для этой записи
+    CRM --> GW : 200 { data, meta }
+  else скрыта политикой или не существует
+    CRM --> GW : 404, RFC 9457
+  end
+  GW --> Shell : данные записи
+end
+
+Shell -> Shell : Layout Renderer: наложить meta.* на раскладку —\nскрыть hiddenFields, readOnlyFields только для чтения,\nдействия только из allowedActions (2-е место применения прав)
+Shell -> Shell : компоненты по ключам из Extension Registry\n(MF runtime догружает remote со статики Gateway)
+Shell -> Shell : i18n: ключи перевода → тексты
+Shell --> U : карточка записи
+
+note over Meta, CRM
+  Meta не ходит за данными записей (ADR-0028).
+  Раскладка — максимум по роли, meta.* сужает его для записи.
+  Обеспечивает права всегда доменный сервис;
+  окончательная проверка — при записи (ADR-0015).
+end note
+
+note right of Shell
+  Нестандартный dataSource в раскладке:
+  данные запрашиваются после раскладки,
+  последовательно (ADR-0028).
+end note
+@enduml

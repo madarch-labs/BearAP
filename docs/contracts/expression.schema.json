@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/expression.schema.json",
+  "title": "BearAP Expression",
+  "description": "Единое JSON-дерево выражений BearAP (ADR-0023). Совместимо с форматом условий WPS через механический маппинг ключей snake_case <-> camelCase (см. expression.md). Корень документа — Expression; тот же документ — тело POST /api/v1/{entity}/query Record API (ADR-0029).",
+  "$ref": "#/$defs/Expression",
+  "$defs": {
+    "Expression": {
+      "description": "Логическое выражение: группа или строка условия.",
+      "oneOf": [
+        { "$ref": "#/$defs/Group" },
+        { "$ref": "#/$defs/Condition" }
+      ]
+    },
+    "NodeId": {
+      "description": "Стабильный id узла (необязателен). Нужен для патчей слоёв, трассы вычисления и сообщений об ошибках.",
+      "$ref": "common.schema.json#/$defs/ElementId"
+    },
+    "Group": {
+      "type": "object",
+      "description": "Группа условий. and — все истинны (пустая группа истинна), or — хотя бы одно (пустая группа истинна, как в WPS), not — отрицание единственного вложенного выражения (нет в WPS).",
+      "required": ["logicalOperator", "conditions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NodeId" },
+        "logicalOperator": { "enum": ["and", "or", "not"] },
+        "conditions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Expression" }
+        }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "logicalOperator": { "const": "not" } } },
+      "then": { "properties": { "conditions": { "minItems": 1, "maxItems": 1 } } }
+    },
+    "Path": {
+      "type": "string",
+      "description": "Путь к значению: <корень>.<поле>[.<поле>...]. Корни: record, old, new, user, params, item (только внутри where оператора exists); now — без полей. Второй сегмент после имени связи manyToOne — поле цели того же модуля, поле из представления <module>_api цели того же сервиса (ADR-0033) или поле проекции цели другого сервиса (ADR-0013).",
+      "pattern": "^(now|(record|old|new|user|params|item)(\\.[a-z][A-Za-z0-9]*)+)$"
+    },
+    "Operator": {
+      "description": "Операторы сравнения. 1:1 с компараторами WPS (snake_case -> camelCase), плюс расширения BearAP: reportsTo, exists, notExists (отмечены в expression.md).",
+      "enum": [
+        "equals", "notEquals",
+        "greaterThan", "greaterOrEqual", "lessThan", "lessOrEqual",
+        "between", "notBetween",
+        "in", "notIn",
+        "contains", "notContains", "startsWith", "endsWith",
+        "containsAny", "containsAll", "containsNone",
+        "isEmpty", "isNotEmpty", "isNull", "isNotNull",
+        "changed", "notChanged", "changedTo", "changedFrom",
+        "reportsTo",
+        "exists", "notExists"
+      ]
+    },
+    "Cast": {
+      "description": "Тип сравнения (как в WPS). Необязателен: по умолчанию выводится из типа поля в описании сущности. WPS Bridge при экспорте всегда пишет cast явно.",
+      "enum": ["string", "int", "decimal", "date", "datetime", "bool", "list"]
+    },
+    "CastOptions": {
+      "type": "object",
+      "description": "Подмножество cast_options WPS, имеющее смысл для типизированных полей BearAP. format/separator/wrapper не поддерживаются: значения в BearAP уже типизированы.",
+      "properties": {
+        "caseSensitive": { "type": "boolean", "default": true },
+        "trim": { "type": "boolean", "default": false },
+        "scale": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "timezone": { "type": "string", "description": "IANA-пояс для относительных дат и приведения datetime -> date. По умолчанию — пояс пользователя (Предложение v0)." }
+      },
+      "additionalProperties": false
+    },
+    "StaticScalar": {
+      "description": "Статическое значение. Для date/datetime допускаются относительные даты в грамматике WPS (today+30d, start_of_month, now-24h).",
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "Condition": {
+      "type": "object",
+      "description": "Строка условия: <field> <operator> <value>.",
+      "required": ["field", "operator"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NodeId" },
+        "field": { "$ref": "#/$defs/Path" },
+        "operator": { "$ref": "#/$defs/Operator" },
+        "valueType": {
+          "description": "Откуда правая часть: static — литерал; field — путь (WPS from_object_field); expression — вычисляемое дерево ValueExpression (в WPS — текстовая формула).",
+          "enum": ["static", "field", "expression"],
+          "default": "static"
+        },
+        "value": {
+          "description": "Правая часть. static: скаляр или массив скаляров; field: Path или пара Path для between; expression: ValueExpression или пара для between."
+        },
+        "cast": { "$ref": "#/$defs/Cast" },
+        "castOptions": { "$ref": "#/$defs/CastOptions" },
+        "onCastError": { "enum": ["false", "error"], "default": "false" },
+        "where": {
+          "description": "Только для exists/notExists: условие на связанную запись, пути внутри — от корня item.",
+          "$ref": "#/$defs/Expression"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "operator": { "enum": ["isEmpty", "isNotEmpty", "isNull", "isNotNull", "changed", "notChanged"] } } },
+          "then": { "not": { "anyOf": [ { "required": ["value"] }, { "required": ["valueType"] }, { "required": ["where"] } ] } }
+        },
+        {
+          "if": { "properties": { "operator": { "enum": ["exists", "notExists"] } } },
+          "then": { "not": { "anyOf": [ { "required": ["value"] }, { "required": ["valueType"] }, { "required": ["cast"] } ] } },
+          "else": { "not": { "required": ["where"] } }
+        },
+        {
+          "if": { "properties": { "operator": { "enum": ["equals", "notEquals", "greaterThan", "greaterOrEqual", "lessThan", "lessOrEqual", "between", "notBetween", "in", "notIn", "contains", "notContains", "startsWith", "endsWith", "containsAny", "containsAll", "containsNone", "changedTo", "changedFrom", "reportsTo"] } } },
+          "then": { "required": ["value"] }
+        },
+        {
+          "if": { "properties": { "operator": { "enum": ["changed", "notChanged", "changedTo", "changedFrom"] } } },
+          "then": {
+            "properties": {
+              "field": { "pattern": "^record\\." },
+              "valueType": { "enum": ["static", "field"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "operator": { "const": "reportsTo" } } },
+          "then": {
+            "required": ["valueType"],
+            "properties": { "valueType": { "const": "field" }, "value": { "pattern": "^user\\.id$" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["valueType"],
+            "properties": { "valueType": { "const": "field" } }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "oneOf": [
+                  { "$ref": "#/$defs/Path" },
+                  { "type": "array", "items": { "$ref": "#/$defs/Path" }, "minItems": 2, "maxItems": 2 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["valueType"],
+            "properties": { "valueType": { "const": "expression" } }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "oneOf": [
+                  { "$ref": "#/$defs/ValueExpression" },
+                  { "type": "array", "items": { "$ref": "#/$defs/ValueExpression" }, "minItems": 2, "maxItems": 2 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              { "not": { "required": ["valueType"] } },
+              { "properties": { "valueType": { "const": "static" } } }
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "oneOf": [
+                  { "$ref": "#/$defs/StaticScalar" },
+                  { "type": "array", "items": { "$ref": "#/$defs/StaticScalar" }, "minItems": 1, "maxItems": 500 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "operator": { "enum": ["between", "notBetween"] } },
+            "anyOf": [
+              { "not": { "required": ["valueType"] } },
+              { "properties": { "valueType": { "enum": ["static", "field", "expression"] } } }
+            ]
+          },
+          "then": { "properties": { "value": { "type": "array", "minItems": 2, "maxItems": 2 } } }
+        },
+        {
+          "if": {
+            "properties": { "operator": { "enum": ["in", "notIn", "containsAny", "containsAll", "containsNone"] } },
+            "anyOf": [
+              { "not": { "required": ["valueType"] } },
+              { "properties": { "valueType": { "const": "static" } } }
+            ]
+          },
+          "then": { "properties": { "value": { "type": "array" } } }
+        }
+      ]
+    },
+    "FunctionName": {
+      "description": "Минимальный набор функций v0 (Предложение v0). Имена — camelCase-формы функций WPS; у всех есть трансляция в SQL, PHP, JS и в формулу WPS.",
+      "enum": [
+        "add", "sub", "mul", "div", "mod", "neg",
+        "round", "floor", "ceil", "abs", "min", "max",
+        "concat", "upper", "lower", "trim", "len", "substr",
+        "coalesce", "if",
+        "today", "now", "addDays", "addMonths", "dateDiff", "year", "month", "day"
+      ]
+    },
+    "ValueExpression": {
+      "description": "Вычисляемое значение: константа, ссылка на путь или вызов функции. Используется в valueType=expression, computed-полях и значениях по умолчанию.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["const"],
+          "properties": { "const": { "type": ["string", "number", "boolean", "null", "array"] } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["ref"],
+          "properties": { "ref": { "$ref": "#/$defs/Path" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["fn"],
+          "properties": {
+            "fn": { "$ref": "#/$defs/FunctionName" },
+            "args": {
+              "type": "array",
+              "items": {
+                "description": "Аргумент: ValueExpression или (только первый аргумент if) логическое Expression.",
+                "anyOf": [
+                  { "$ref": "#/$defs/ValueExpression" },
+                  { "$ref": "#/$defs/Expression" }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/entity-definition.schema.json",
+  "title": "BearAP Entity Definition",
+  "description": "Описание сущности: поля, типы, связи, индексы, валидации (ADR-0010, ADR-0013, ADR-0016, ADR-0033, ADR-0035, ADR-0036). Собранный (merged) вид после наложения слоёв module -> package -> studio.",
+  "type": "object",
+  "required": ["id", "version", "revision", "module", "domainService", "label", "storage", "layer", "fields"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "description": "Стабильный id сущности: <moduleId>.<entityName> (ADR-0035). Сущности Studio — в псевдомодуле studio_<service>.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+    },
+    "version": {
+      "description": "Semver описания, которое поставил слой-владелец (модуль/пакет). Studio версию не меняет.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "revision": {
+      "description": "Монотонный номер ревизии собранного описания на инстансе. Растёт при каждом применённом изменении любого слоя; передаётся в SchemaChanged.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "module": { "description": "id модуля-владельца (module.json).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "domainService": { "description": "id доменного сервиса, в котором развёрнут модуль.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+    "labelPlural": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+    "description": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+    "storage": {
+      "type": "object",
+      "required": ["schema", "table"],
+      "properties": {
+        "schema": { "description": "Схема PostgreSQL модуля (ADR-0003).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+        "softDelete": { "description": "Предложение v0: DELETE помечает deletedAt вместо удаления строки.", "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "layer": { "$ref": "#/$defs/LayerSource" },
+    "recordTitle": {
+      "description": "Поля, из которых строится заголовок записи (ссылки, проекции, хлебные крошки).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/FieldName" },
+      "minItems": 1
+    },
+    "ownership": {
+      "description": "Поля владения для политик доступа (ADR-0015).",
+      "type": "object",
+      "properties": {
+        "ownerField": { "$ref": "#/$defs/FieldName" },
+        "teamsRelation": { "$ref": "#/$defs/FieldName" }
+      },
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Field" },
+      "minItems": 1
+    },
+    "relations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Relation" }
+    },
+    "indexes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Index" }
+    },
+    "validations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Validation" }
+    },
+    "actions": {
+      "description": "Кастомные действия над записью: POST /api/v1/{entity}/{id}/actions/{name}. Право роли на действие — action:<name> (ADR-0015).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Action" }
+    },
+    "deprecated": { "type": "boolean", "default": false }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "FieldName": {
+      "description": "Имя поля или связи — его стабильный id. camelCase; это же ключ в Record API и сегмент пути в Expression. Поля Studio начинаются с x, поля пакета — с fieldPrefix пакета (ADR-0035).",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*$",
+      "maxLength": 50
+    },
+    "EntityRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+    },
+    "LayerSource": {
+      "description": "Какой слой кастомизации добавил элемент.",
+      "type": "object",
+      "required": ["source", "sourceId"],
+      "properties": {
+        "source": { "enum": ["module", "package", "studio"] },
+        "sourceId": { "description": "id модуля, пакета расширения или журнала Studio инстанса.", "type": "string" },
+        "since": { "description": "Версия слоя, в которой элемент появился.", "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "FieldType": {
+      "enum": ["varchar", "text", "int", "decimal", "bool", "date", "datetime", "enum", "multienum", "relate", "file", "image", "email", "phone", "currency", "json", "computed"]
+    },
+    "Field": {
+      "type": "object",
+      "required": ["name", "type", "label"],
+      "properties": {
+        "name": { "$ref": "#/$defs/FieldName" },
+        "type": { "$ref": "#/$defs/FieldType" },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "help": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "column": {
+          "description": "Имя колонки. По умолчанию — snake_case от name. Для currency — префикс пары колонок <column>_amount/<column>_currency.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 63
+        },
+        "required": { "type": "boolean", "default": false },
+        "unique": { "description": "Уникальность значения (unique-индекс; для softDelete — частичный, только живые записи).", "type": "boolean", "default": false },
+        "readOnly": { "description": "Поле не принимается в create/edit через API (заполняется хуком, системой или computed).", "type": "boolean", "default": false },
+        "default": {
+          "description": "Значение по умолчанию при create: литерал или ValueExpression (контекст default: user, params, now).",
+          "oneOf": [
+            { "type": ["string", "number", "boolean", "array", "null"] },
+            { "type": "object", "required": ["expression"], "properties": { "expression": { "$ref": "expression.schema.json#/$defs/ValueExpression" } }, "additionalProperties": false }
+          ]
+        },
+        "length": { "description": "varchar: максимальная длина (по умолчанию 255).", "type": "integer", "minimum": 1, "maximum": 10485760 },
+        "precision": { "description": "decimal/currency: всего знаков.", "type": "integer", "minimum": 1, "maximum": 38 },
+        "scale": { "description": "decimal/currency: знаков после точки.", "type": "integer", "minimum": 0, "maximum": 20 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "options": {
+          "description": "enum/multienum: варианты.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/EnumOption" },
+          "minItems": 1
+        },
+        "relation": {
+          "description": "relate: имя связи manyToOne в relations, FK которой хранит это поле.",
+          "$ref": "#/$defs/FieldName"
+        },
+        "file": {
+          "description": "file/image: ограничения загрузки (ADR-0030). Поле хранит fileId.",
+          "type": "object",
+          "properties": {
+            "maxSizeBytes": { "type": "integer", "minimum": 1 },
+            "mimeTypes": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "currency": {
+          "type": "object",
+          "properties": {
+            "defaultCurrency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "allowedCurrencies": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+          },
+          "additionalProperties": false
+        },
+        "computed": {
+          "type": "object",
+          "required": ["expression", "resultType"],
+          "properties": {
+            "expression": { "$ref": "expression.schema.json#/$defs/ValueExpression" },
+            "resultType": { "enum": ["varchar", "text", "int", "decimal", "bool", "date", "datetime"] },
+            "stored": { "description": "true — значение пересчитывается при записи и хранится в колонке (generated column или хук Kernel); false — вычисляется при чтении.", "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "filterable": { "type": "boolean", "default": true },
+        "sortable": { "type": "boolean", "default": true },
+        "searchable": { "description": "Поле участвует в быстром поиске q= Record API (ADR-0029).", "type": "boolean", "default": false },
+        "sensitive": { "description": "Чувствительное поле (ADR-0036): значение не попадает в payload интеграционных событий (только имя в changedFields), в журнале аудита маскируется.", "type": "boolean", "default": false },
+        "pii": { "description": "Персональные данные: маскирование в логах и экспорте (Предложение v0). На события не влияет — см. sensitive.", "type": "boolean", "default": false },
+        "layer": { "$ref": "#/$defs/LayerSource" },
+        "deprecated": { "description": "Поле мягко удалено (ADR-0016): скрыто из API, раскладок и событий; колонка удаляется отдельной очисткой (purge) после срока хранения.", "type": "boolean", "default": false }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "type": { "enum": ["enum", "multienum"] } } }, "then": { "required": ["options"] } },
+        { "if": { "properties": { "type": { "const": "relate" } } }, "then": { "required": ["relation"] } },
+        { "if": { "properties": { "type": { "const": "computed" } } }, "then": { "required": ["computed"], "properties": { "readOnly": { "const": true }, "required": { "const": false } } } },
+        { "if": { "properties": { "type": { "not": { "const": "computed" } } } }, "then": { "not": { "required": ["computed"] } } },
+        { "if": { "properties": { "type": { "not": { "enum": ["enum", "multienum"] } } } }, "then": { "not": { "required": ["options"] } } }
+      ]
+    },
+    "EnumOption": {
+      "type": "object",
+      "required": ["value", "label"],
+      "properties": {
+        "value": { "description": "Хранимое значение — стабильный id варианта.", "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$", "maxLength": 100 },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "color": { "description": "Подсказка для UI (токен дизайн-системы).", "type": "string" },
+        "deprecated": { "description": "Вариант нельзя выбрать в новых записях, старые значения сохраняются.", "type": "boolean", "default": false },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    },
+    "Relation": {
+      "type": "object",
+      "required": ["name", "kind", "target", "label"],
+      "properties": {
+        "name": { "$ref": "#/$defs/FieldName" },
+        "kind": { "enum": ["manyToOne", "oneToMany", "manyToMany"] },
+        "target": { "$ref": "#/$defs/EntityRef" },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "scope": {
+          "description": "Где живёт цель. module — тот же модуль (JOIN/FK допустимы); service — другой модуль того же доменного сервиса (ID без FK, чтение через read-only представления <module>_api цели, без проекций, ADR-0033); crossService — другой доменный сервис (только ID + проекция, ADR-0013). Вычисляется Meta, в исходнике модуля можно не указывать.",
+          "enum": ["module", "service", "crossService"]
+        },
+        "targetService": { "description": "id доменного сервиса цели (для crossService).", "type": "string" },
+        "field": { "description": "manyToOne: поле типа relate, хранящее id цели.", "$ref": "#/$defs/FieldName" },
+        "inverseOf": { "description": "oneToMany: имя связи manyToOne в сущности target.", "$ref": "#/$defs/FieldName" },
+        "inverse": { "description": "Имя обратной связи в сущности target (если объявлена).", "$ref": "#/$defs/FieldName" },
+        "onDelete": {
+          "description": "Что делать при удалении цели. Для scope service — хуком в транзакции удаления цели, для crossService — по интеграционному событию recordDeleted (restrict недоступен); FK нет.",
+          "enum": ["restrict", "setNull", "cascade", "noAction"],
+          "default": "setNull"
+        },
+        "junction": {
+          "description": "manyToMany: таблица связи в схеме этой сущности и поля связи.",
+          "type": "object",
+          "required": ["table"],
+          "properties": {
+            "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+            "fields": { "type": "array", "items": { "$ref": "#/$defs/Field" } }
+          },
+          "additionalProperties": false
+        },
+        "projection": {
+          "description": "Поля цели, реплицируемые локально (ADR-0013). Только для scope crossService — если по полям цели нужно фильтровать, сортировать или показывать в списке. Внутри доменного сервиса проекций нет (ADR-0033).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/FieldName" },
+          "uniqueItems": true
+        },
+        "layer": { "$ref": "#/$defs/LayerSource" },
+        "deprecated": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "manyToOne" } } }, "then": { "required": ["field"] } },
+        { "if": { "properties": { "kind": { "const": "oneToMany" } } }, "then": { "required": ["inverseOf"], "not": { "required": ["projection"] } } },
+        { "if": { "properties": { "kind": { "const": "manyToMany" } } }, "then": { "required": ["junction"] } },
+        { "if": { "properties": { "scope": { "const": "crossService" } }, "required": ["scope"] }, "then": { "required": ["targetService"] } },
+        { "if": { "properties": { "scope": { "enum": ["module", "service"] } }, "required": ["scope"] }, "then": { "not": { "required": ["projection"] } } }
+      ]
+    },
+    "Index": {
+      "type": "object",
+      "required": ["id", "fields"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Имя поля; '-' в начале — DESC.",
+            "pattern": "^-?[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)?$"
+          },
+          "minItems": 1
+        },
+        "unique": { "type": "boolean", "default": false },
+        "method": { "enum": ["btree", "gin", "gist", "hash"], "default": "btree" },
+        "where": { "description": "Частичный индекс: Expression только по record (транслируемое в SQL).", "$ref": "expression.schema.json#/$defs/Expression" },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    },
+    "Validation": {
+      "type": "object",
+      "required": ["id", "assert", "message"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "on": { "description": "На каких операциях проверять.", "type": "array", "items": { "enum": ["create", "edit"] }, "default": ["create", "edit"] },
+        "when": { "description": "Условие применимости (контекст validation).", "$ref": "expression.schema.json#/$defs/Expression" },
+        "assert": { "description": "Что должно быть истинно (контекст validation). Ложно -> ошибка 422.", "$ref": "expression.schema.json#/$defs/Expression" },
+        "message": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "fields": { "description": "К каким полям привязать ошибку в UI и в problem details.", "type": "array", "items": { "$ref": "#/$defs/FieldName" } },
+        "severity": { "enum": ["error", "warning"], "default": "error" },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    },
+    "ActionName": {
+      "description": "Имя действия. Действие модуля-владельца — camelCase; действие, добавленное пакетом к чужой сущности, — в неймспейсе пакета: <packageId>.<name> (ADR-0015). Право роли — action:<name>.",
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9_]*\\.)?[a-z][a-zA-Z0-9]*$",
+      "maxLength": 100
+    },
+    "Action": {
+      "type": "object",
+      "required": ["name", "label"],
+      "properties": {
+        "name": { "$ref": "#/$defs/ActionName" },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "scope": { "description": "record — над одной записью; collection — над сущностью (POST /api/v1/{entity}/actions/{name}, Предложение v0).", "enum": ["record", "collection"], "default": "record" },
+        "writes": { "description": "Действие изменяет записи сущности — подчиняется окну изменения схемы.", "type": "boolean", "default": true },
+        "paramsSchema": { "description": "JSON Schema параметров действия (доступны в Expression как params.*).", "type": "object" },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

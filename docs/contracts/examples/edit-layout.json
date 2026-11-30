@@ -1,0 +1,264 @@
+{
+  "layoutType": "edit",
+  "layoutId": "crm_contacts/contact-edit",
+  "entity": "crm_contacts.contact",
+  "title": {
+    "icon": "users",
+    "firstRow": [
+      {
+        "id": "crumbList",
+        "type": "link",
+        "label": "crm_contacts.LBL_MODULE_NAME",
+        "intents": [
+          {
+            "intentArea": "mainContent",
+            "intentType": "list",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-list"
+            }
+          }
+        ]
+      },
+      {
+        "id": "crumbRecord",
+        "type": "link",
+        "labelText": "{{record.fullName}}",
+        "guard": {
+          "expression": {
+            "field": "params.id",
+            "operator": "isNotEmpty"
+          },
+          "effect": "hide"
+        },
+        "intents": [
+          {
+            "intentArea": "mainContent",
+            "intentType": "detail",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-detail",
+              "entity": "crm_contacts.contact",
+              "id": "{{record.id}}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "crumbModeEdit",
+        "type": "text",
+        "label": "platform.LBL_EDITING",
+        "guard": {
+          "expression": {
+            "field": "params.id",
+            "operator": "isNotEmpty"
+          },
+          "effect": "hide"
+        }
+      },
+      {
+        "id": "crumbModeCreate",
+        "type": "text",
+        "label": "platform.LBL_CREATING",
+        "guard": {
+          "expression": {
+            "field": "params.id",
+            "operator": "isEmpty"
+          },
+          "effect": "hide"
+        }
+      }
+    ],
+    "secondRow": [
+      {
+        "id": "lastModified",
+        "type": "field",
+        "label": "platform.LBL_LAST_MODIFIED",
+        "field": "updatedAt",
+        "guard": {
+          "expression": {
+            "field": "params.id",
+            "operator": "isNotEmpty"
+          },
+          "effect": "hide"
+        }
+      }
+    ],
+    "titleButtons": [
+      {
+        "id": "cancel",
+        "label": "platform.LBL_CANCEL",
+        "variant": "secondary",
+        "size": "large",
+        "intents": [
+          {
+            "intentArea": null,
+            "intentType": "cancel"
+          }
+        ]
+      },
+      {
+        "id": "save",
+        "label": "platform.LBL_SAVE",
+        "variant": "primary",
+        "size": "large",
+        "intents": [
+          {
+            "intentArea": null,
+            "intentType": "saveForm"
+          },
+          {
+            "intentArea": "mainContent",
+            "intentType": "detail",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-detail",
+              "entity": "crm_contacts.contact",
+              "id": "{{response.id}}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "form": {
+    "columns": 2,
+    "panels": [
+      {
+        "id": "headerPanel",
+        "rows": [
+          {
+            "id": "headerRow1",
+            "cells": [
+              {
+                "id": "photo",
+                "type": "field",
+                "field": "photo",
+                "rowSpan": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mainPanel",
+        "label": "crm_contacts.LBL_PANEL_MAIN",
+        "collapsible": true,
+        "rows": [
+          {
+            "id": "mainRow1",
+            "cells": [
+              {
+                "id": "lastName",
+                "type": "field",
+                "field": "lastName"
+              },
+              {
+                "id": "birthDate",
+                "type": "field",
+                "field": "birthDate"
+              }
+            ]
+          },
+          {
+            "id": "mainRow2",
+            "cells": [
+              {
+                "id": "firstName",
+                "type": "field",
+                "field": "firstName"
+              },
+              {
+                "id": "email",
+                "type": "field",
+                "field": "email"
+              }
+            ]
+          },
+          {
+            "id": "mainRow3",
+            "cells": [
+              {
+                "id": "accountId",
+                "type": "field",
+                "field": "accountId",
+                "defaultValue": "{{params.accountId}}"
+              },
+              {
+                "id": "status",
+                "type": "field",
+                "field": "status",
+                "defaultValue": "lead"
+              }
+            ]
+          },
+          {
+            "id": "mainRow4",
+            "cells": [
+              {
+                "id": "phone",
+                "type": "field",
+                "field": "phone"
+              },
+              {
+                "id": "tags",
+                "type": "field",
+                "field": "tags"
+              }
+            ]
+          },
+          {
+            "id": "mainRow5",
+            "cells": [
+              {
+                "id": "notes",
+                "type": "field",
+                "field": "notes",
+                "widget": "textarea",
+                "colSpan": 2,
+                "help": "crm_contacts.HLP_NOTES"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "financePanel",
+        "label": "crm_contacts.LBL_PANEL_FINANCE",
+        "collapsible": true,
+        "collapsed": true,
+        "guard": {
+          "expression": {
+            "field": "record.status",
+            "operator": "notEquals",
+            "value": "lead"
+          },
+          "effect": "hide"
+        },
+        "rows": [
+          {
+            "id": "financeRow1",
+            "cells": [
+              {
+                "id": "creditLimit",
+                "type": "field",
+                "field": "creditLimit",
+                "readOnly": true
+              },
+              {
+                "id": "discountPercent",
+                "type": "field",
+                "field": "discountPercent"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "hiddenFields": [
+      {
+        "id": "candidateId",
+        "field": "candidateId",
+        "value": "{{params.candidateId}}",
+        "applyOn": "create"
+      }
+    ]
+  }
+}

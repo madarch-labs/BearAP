@@ -1,0 +1,54 @@
+{
+  "eventId": "01936f2e-8a4b-7c3d-9e21-5f6a7b8c9d0e",
+  "type": "crm_contacts.contact.recordUpdated",
+  "schemaVersion": "1.0.0",
+  "occurredAt": "2026-11-29T09:41:07.512Z",
+  "producer": {
+    "service": "crm",
+    "module": "crm_contacts",
+    "version": "1.4.0",
+    "instance": "crm-7f9c-2"
+  },
+  "correlationId": "01936f2e-7d10-7a00-8b00-1c2d3e4f5a6b",
+  "causationId": "01936f2e-7d10-7a00-8b00-1c2d3e4f5a6b",
+  "actor": {
+    "userId": "0192f0aa-1111-7222-8333-444455556666",
+    "type": "user"
+  },
+  "partitionKey": "crm_contacts.contact:0192f1b4-9c3e-7d21-a4f5-6b7c8d9e0f12",
+  "sequence": 184467,
+  "baggage": {},
+  "payload": {
+    "id": "0192f1b4-9c3e-7d21-a4f5-6b7c8d9e0f12",
+    "entity": "crm_contacts.contact",
+    "entityRevision": 17,
+    "record": {
+      "id": "0192f1b4-9c3e-7d21-a4f5-6b7c8d9e0f12",
+      "firstName": "Анна",
+      "lastName": "Смирнова",
+      "email": "anna.smirnova@example.com",
+      "phone": "+79161234567",
+      "status": "active",
+      "accountId": "0192e000-aaaa-7bbb-8ccc-ddddeeeeffff",
+      "assignedUserId": "0192f0aa-1111-7222-8333-444455556666",
+      "updatedAt": "2026-11-29T09:41:07.498Z"
+    },
+    "before": {
+      "id": "0192f1b4-9c3e-7d21-a4f5-6b7c8d9e0f12",
+      "firstName": "Анна",
+      "lastName": "Смирнова",
+      "email": "anna.smirnova@example.com",
+      "phone": "8 (916) 123-45-67",
+      "status": "lead",
+      "accountId": "0192e000-aaaa-7bbb-8ccc-ddddeeeeffff",
+      "assignedUserId": "0192f0aa-1111-7222-8333-444455556666",
+      "updatedAt": "2026-11-20T14:02:11.000Z"
+    },
+    "changedFields": [
+      "phone",
+      "status",
+      "internalRating",
+      "updatedAt"
+    ]
+  }
+}

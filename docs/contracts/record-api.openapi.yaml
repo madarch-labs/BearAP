@@ -1,0 +1,980 @@
+openapi: 3.1.0
+info:
+  title: BearAP Record API (template)
+  version: 0.1.0
+  summary: Единый REST API записей, генерируемый Kernel для каждой сущности (ADR-0029).
+  description: |
+    Параметризованный шаблон для **одной** сущности. Kernel генерирует из него конкретную спецификацию:
+    - `{entity}` подставляется литералом id сущности (`crm_contacts.contact`);
+    - `#/components/schemas/Attributes`, `AttributesWrite` и `FieldName` заменяются схемами,
+      сгенерированными из описания сущности (entity-definition.schema.json);
+    - `ActionName` и `LinkName` — перечислениями из `actions[]` и `relations[]`;
+    - `SearchableField` — перечислением полей с `searchable: true` (быстрый поиск `q=`);
+    - элементы с `x-bearap-template: true` — места подстановки.
+    Ниже они заполнены по примеру `examples/entity-definition.contact.json`.
+    Описание поведения — record-api.md.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://{host}
+    description: Gateway инстанса BearAP
+    variables:
+      host:
+        default: bearap.example.com
+security:
+  - bearerAuth: []
+tags:
+  - name: records
+  - name: relationships
+  - name: actions
+  - name: audit
+  - name: operations
+
+paths:
+  /api/v1/{entity}:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    get:
+      tags: [records]
+      operationId: listRecords
+      summary: Список записей с фильтром, сортировкой и курсорной пагинацией
+      parameters:
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageAfter'
+        - $ref: '#/components/parameters/Count'
+      responses:
+        '200':
+          description: Страница записей. Политика view уже применена.
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/XCorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    post:
+      tags: [records]
+      operationId: createRecord
+      summary: Создать запись
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDocument' }
+      responses:
+        '201':
+          description: Запись создана.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            ETag: { $ref: '#/components/headers/ETag' }
+            X-Correlation-Id: { $ref: '#/components/headers/XCorrelationId' }
+            Idempotency-Replayed: { $ref: '#/components/headers/IdempotencyReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SingleDocument' }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/{entity}/query:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    post:
+      tags: [records]
+      operationId: queryRecords
+      summary: Список записей со сложным фильтром — Expression в теле (ADR-0029, ADR-0023)
+      description: |
+        Чтение: не меняет данных, Idempotency-Key не нужен, окно изменения схемы не действует.
+        Тело — Expression (expression.schema.json) в контексте readPolicy; обязано транслироваться в SQL.
+        Параметры query string — как у GET списка, объединяются с телом через AND (Предложение v0).
+      parameters:
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageAfter'
+        - $ref: '#/components/parameters/Count'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'expression.schema.json#/$defs/Expression' }
+            example:
+              logicalOperator: or
+              conditions:
+                - { field: record.status, operator: equals, value: lead }
+                - { field: record.tags, operator: containsAny, value: [vip] }
+      responses:
+        '200':
+          description: Страница записей. Политика view уже применена.
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/XCorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/{entity}/{id}:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    get:
+      tags: [records]
+      operationId: getRecord
+      summary: Одна запись
+      parameters:
+        - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Запись.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SingleDocument' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [records]
+      operationId: updateRecord
+      summary: Частично изменить запись (null очищает поле)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateDocument' }
+      responses:
+        '200':
+          description: Запись изменена.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Idempotency-Replayed: { $ref: '#/components/headers/IdempotencyReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SingleDocument' }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+    delete:
+      tags: [records]
+      operationId: deleteRecord
+      summary: Удалить запись
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/Prefer'
+      responses:
+        '204':
+          description: Удалено.
+        '202': { $ref: '#/components/responses/Accepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/{entity}/{id}/audit:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/CorrelationId'
+    get:
+      tags: [audit]
+      operationId: getRecordAudit
+      summary: Журнал аудита записи (ADR-0036)
+      description: |
+        Право — view записи (скрытая запись — 404). Поля sensitive маскируются.
+        Записи, сделанные кодом пакета через asSystem(), помечены packageId. Срок хранения настраивается.
+        Формат записи и порядок (от новых к старым) — Предложение v0.
+      parameters:
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageAfter'
+      responses:
+        '200':
+          description: Страница журнала.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditCollectionDocument' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/{entity}/{id}/relationships/{link}:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/Link'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    get:
+      tags: [relationships]
+      operationId: listRelated
+      summary: Связанные записи (политика view целевой сущности применяется)
+      parameters:
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageAfter'
+        - $ref: '#/components/parameters/Count'
+      responses:
+        '200':
+          description: Страница связанных записей; у каждой meta.relationship — поля связи (junction.fields).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionDocument' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [relationships]
+      operationId: linkRecords
+      summary: Связать (manyToMany; для oneToMany — изменить FK у связанных записей). Идемпотентно.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LinkDocument' }
+      responses:
+        '200':
+          description: Результат связывания.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LinkResult' }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/{entity}/{id}/relationships/{link}/{relatedId}:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/Link'
+      - name: relatedId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/RecordId' }
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    delete:
+      tags: [relationships]
+      operationId: unlinkRecord
+      summary: Разорвать связь. Идемпотентно.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      responses:
+        '200':
+          description: Связь разорвана или её не было.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [meta]
+                properties:
+                  meta:
+                    type: object
+                    required: [removed]
+                    properties:
+                      removed: { type: boolean }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/{entity}/{id}/actions/{name}:
+    x-bearap-template: true
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ActionName'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    post:
+      tags: [actions]
+      operationId: runRecordAction
+      summary: Нестандартная операция над записью (entityDefinition.actions, scope=record). Право — action:<name> (ADR-0015).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionDocument' }
+      responses:
+        '200':
+          description: Действие выполнено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionResult' }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/{entity}/actions/{name}:
+    x-bearap-template: true
+    x-bearap-proposal: v0
+    parameters:
+      - $ref: '#/components/parameters/Entity'
+      - $ref: '#/components/parameters/ActionName'
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/CausationId'
+    post:
+      tags: [actions]
+      operationId: runCollectionAction
+      summary: Действие над сущностью (entityDefinition.actions, scope=collection). Предложение v0.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActionDocument' }
+      responses:
+        '200':
+          description: Действие выполнено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionResult' }
+        '202': { $ref: '#/components/responses/Accepted' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/SchemaChangeInProgress' }
+
+  /api/v1/operations/{operationId}:
+    parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/CorrelationId'
+    get:
+      tags: [operations]
+      operationId: getOperation
+      summary: Статус отложенной операции (окно изменения схемы)
+      description: Видна только пользователю, отправившему запрос. Хранится 24 часа после завершения (Предложение v0).
+      responses:
+        '200':
+          description: Статус операции.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationDocument' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access JWT от Identity & Access (ADR-0019, ADR-0034), живёт 5 минут. Claims: sub, azp (клиент: Shell или API-клиент),
+        id ролей, accessVersion. Проверяется в Gateway (в т. ч. по списку отозванных сессий) и в сервисе.
+        Сервисы-расширения получают токен по OAuth2 client credentials как служебные пользователи (ADR-0006).
+
+  parameters:
+    Entity:
+      name: entity
+      in: path
+      required: true
+      description: id сущности <module>.<entity> (ADR-0035). В сгенерированной спецификации — литерал пути. Gateway маршрутизирует по реестру модулей в Meta.
+      schema:
+        type: string
+        pattern: '^[a-z][a-z0-9_]*\.[a-z][a-zA-Z0-9]*$'
+        examples: [crm_contacts.contact]
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/RecordId' }
+    Link:
+      name: link
+      in: path
+      required: true
+      description: Имя связи (relations[].name).
+      schema: { $ref: '#/components/schemas/LinkName' }
+    ActionName:
+      name: name
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ActionName' }
+    Filter:
+      name: filter
+      in: query
+      required: false
+      style: deepObject
+      explode: true
+      description: |
+        `filter[<поле>][<оператор>]=<значение>`; `filter[<поле>]=<значение>` — то же, что `equals`.
+        Поле — имя поля или поле связанной записи (`account.name`: свой модуль — JOIN, другой модуль сервиса — представление `<module>_api`,
+        другой сервис — проекция). Условия с OR — через POST /api/v1/{entity}/query. Операторы — подмножество Expression,
+        транслируемое в SQL (FilterOperator). Списки — повтором `[]`: `filter[status][in][]=lead&filter[status][in][]=active`;
+        `between` — два значения `[]`. Для `isNull`/`isEmpty`/... значение `true` (или пустое).
+        Все условия объединяются через AND. Значения — в формате Record API (record-api.md, «Формат значений»).
+      schema:
+        type: object
+        additionalProperties:
+          oneOf:
+            - type: string
+            - type: object
+              propertyNames: { $ref: '#/components/schemas/FilterOperator' }
+              additionalProperties:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items: { type: string }
+      examples:
+        branchAndStatus:
+          value:
+            status: { in: [lead, active] }
+            account.name: { startsWith: Acme }
+            createdAt: { greaterOrEqual: '2026-11-01T00:00:00Z' }
+    Q:
+      name: q
+      in: query
+      required: false
+      description: |
+        Быстрый поиск по полям с `searchable: true` (ADR-0029). Предложение v0: `contains` без учёта регистра хотя бы в одном
+        searchable-поле, видимом пользователю; с filter и политикой view — через AND. Нет searchable-полей — 400.
+      schema: { type: string, minLength: 1, maxLength: 200, examples: ['смирн'] }
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: 'До 3 полей через запятую, `-` — по убыванию. Последним всегда неявно добавляется `id`. По умолчанию `-createdAt`.'
+      schema:
+        type: string
+        pattern: '^-?[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?(,-?[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?){0,2}$'
+        examples: ['-createdAt,lastName']
+    Fields:
+      name: fields
+      in: query
+      required: false
+      description: Поля в ответе через запятую; `id` есть всегда. Поля проекции — `account.name`. По умолчанию — все поля, доступные на просмотр, кроме `text` и `json` в списках (Предложение v0).
+      schema:
+        type: string
+        examples: ['firstName,lastName,status,account.name']
+    PageSize:
+      name: page[size]
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 200, default: 20 }
+    PageAfter:
+      name: page[after]
+      in: query
+      required: false
+      description: Непрозрачный курсор из meta.nextCursor. Курсор другого запроса (иные filter/sort) — 422.
+      schema: { type: string }
+    Count:
+      name: count
+      in: query
+      required: false
+      description: '`1` — добавить meta.total (отдельный подсчёт).'
+      schema: { type: integer, enum: [0, 1], default: 0 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Ключ идемпотентности (до 255 символов, рекомендуется UUID). Сервер хранит результат 24 часа на пару (пользователь, ключ):
+        повтор с тем же телом возвращает сохранённый ответ и `Idempotency-Replayed: true`; тот же ключ с другим телом — 422
+        `idempotency-key-reused`; повтор, пока первый запрос выполняется, — 409 `idempotency-in-progress`.
+      schema: { type: string, maxLength: 255 }
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Id цепочки причинности. Если не передан — генерирует Gateway. Возвращается в ответе и попадает во все порождённые события.
+      schema: { type: string, maxLength: 128 }
+    CausationId:
+      name: X-Causation-Id
+      in: header
+      required: false
+      description: Id события или запроса, вызвавшего этот запрос (например, eventId, по которому сработал сервис-расширение).
+      schema: { type: string, maxLength: 128 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: ETag записи (rowVersion). Несовпадение — 412.
+      schema: { type: string }
+    Prefer:
+      name: Prefer
+      in: header
+      required: false
+      description: '`wait=<сек>` (RFC 7240) — сколько держать соединение в окне изменения схемы, не больше N = 10 с (ADR-0016); `respond-async` — сразу 202. Предложение v0.'
+      schema: { type: string, examples: ['wait=5', 'respond-async'] }
+
+  headers:
+    XCorrelationId:
+      schema: { type: string }
+    Location:
+      schema: { type: string, format: uri-reference }
+    ETag:
+      description: rowVersion записи в кавычках.
+      schema: { type: string, examples: ['"42"'] }
+    IdempotencyReplayed:
+      schema: { type: boolean }
+    RetryAfter:
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    Accepted:
+      description: |
+        Только для API-клиента (azp не Shell): запрос записи поставлен в очередь окна изменения схемы и не завершился
+        за N = 10 с (ADR-0016). Результат — GET /api/v1/operations/{operationId} или интеграционное событие
+        <entity>.operationCompleted (events.md).
+      headers:
+        Location: { $ref: '#/components/headers/Location' }
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/OperationDocument' }
+    SchemaChangeInProgress:
+      description: Только для UI-клиента (claim azp = Shell, ADR-0016) — сущность в окне изменения схемы, запись не принята, повторите.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://bearap.dev/problems/schema-change-in-progress
+            title: Schema change in progress
+            status: 503
+            detail: Entity crm_contacts.contact is being changed, retry later.
+            code: schemaChangeInProgress
+            entity: crm_contacts.contact
+            retryAfter: 3
+    BadRequest:
+      description: Неверный запрос (синтаксис фильтра, неизвестное поле в fields/sort, фильтр по недоступному полю, тело /query не транслируется в SQL — expression-not-sql-translatable).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: |
+        Нет, неверный или истёкший токен; сессия отозвана в Gateway; accessVersion в токене не совпал с версией
+        в кеше сервиса (ADR-0034). Клиент обновляет токен и повторяет запрос.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Нет права на действие или поле (политика доступа).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Записи нет или она скрыта политикой view (ADR-0015 — существование не раскрывается).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Конфликт (уникальность, идемпотентный запрос ещё выполняется, restrict-связь).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PreconditionFailed:
+      description: If-Match не совпал с текущим rowVersion.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Ошибка валидации значений или параметров.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://bearap.dev/problems/validation-failed
+            title: Validation failed
+            status: 422
+            code: validationFailed
+            errors:
+              - field: email
+                validationId: activeNeedsEmailOrPhone
+                message: crm_contacts.ERR_ACTIVE_NEEDS_CONTACT
+
+  schemas:
+    RecordId:
+      type: string
+      format: uuid
+    FieldName:
+      x-bearap-template: true
+      description: Заменяется enum имён полей сущности.
+      type: string
+      pattern: '^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$'
+    LinkName:
+      x-bearap-template: true
+      type: string
+      enum: [account, assignedUser, supervisor, branch, candidate, teams, phones, related]
+    ActionName:
+      x-bearap-template: true
+      description: Имена действий; действие пакета — в его неймспейсе (ADR-0015). Право — action:<name>.
+      type: string
+      enum: [merge, sendInvite, acme_registry.verify]
+    SearchableField:
+      x-bearap-template: true
+      description: Поля с searchable=true (для документации q=).
+      type: string
+      enum: [firstName, lastName, notes]
+    FilterOperator:
+      description: Операторы Expression, транслируемые в SQL (expression.md §3).
+      type: string
+      enum:
+        - equals
+        - notEquals
+        - greaterThan
+        - greaterOrEqual
+        - lessThan
+        - lessOrEqual
+        - between
+        - notBetween
+        - in
+        - notIn
+        - contains
+        - notContains
+        - startsWith
+        - endsWith
+        - containsAny
+        - containsAll
+        - containsNone
+        - isEmpty
+        - isNotEmpty
+        - isNull
+        - isNotNull
+    Decimal:
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    Currency:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { $ref: '#/components/schemas/Decimal' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+      additionalProperties: false
+    FileId:
+      description: id файла в File Storage (ADR-0030).
+      type: string
+      format: uuid
+    Attributes:
+      x-bearap-template: true
+      description: Генерируется из описания сущности. Здесь — для crm_contacts.contact. Мягко удалённые (deprecated) поля не включаются. Поле, невидимое пользователю на записи, отсутствует в ответе.
+      type: object
+      properties:
+        firstName: { type: [string, 'null'], maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        fullName: { type: string, readOnly: true }
+        email: { type: [string, 'null'], format: email }
+        phone: { type: [string, 'null'] }
+        status: { type: string, enum: [lead, active, archived, blocked] }
+        tags:
+          type: array
+          items: { type: string, enum: [vip, partner, legal] }
+        isVip: { type: boolean }
+        birthDate: { type: [string, 'null'], format: date }
+        lastContactedAt: { type: [string, 'null'], format: date-time, readOnly: true }
+        creditLimit:
+          oneOf:
+            - $ref: '#/components/schemas/Currency'
+            - type: 'null'
+        discountPercent: { $ref: '#/components/schemas/Decimal' }
+        visitsCount: { type: integer, readOnly: true }
+        notes: { type: [string, 'null'] }
+        internalRating:
+          description: sensitive (ADR-0036) — не попадает в payload интеграционных событий, маскируется в аудите.
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 10
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/FileId'
+            - type: 'null'
+        passportScan:
+          oneOf:
+            - $ref: '#/components/schemas/FileId'
+            - type: 'null'
+        extra: {}
+        accountId: { type: [string, 'null'], format: uuid }
+        assignedUserId: { type: string, format: uuid }
+        supervisorId: { type: [string, 'null'], format: uuid }
+        branchId: { type: string, format: uuid }
+        candidateId: { type: [string, 'null'], format: uuid }
+        xLoyaltyLevel: { type: [string, 'null'], enum: [bronze, silver, gold, null] }
+        account:
+          description: Поля связанной записи (только чтение, только если запрошены в fields). Связь scope=service — читаются из представления crm_accounts_api (ADR-0033), без проекции.
+          readOnly: true
+          type: object
+          properties:
+            name: { type: [string, 'null'] }
+            industry: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        createdById: { type: string, format: uuid, readOnly: true }
+        updatedById: { type: string, format: uuid, readOnly: true }
+    AttributesWrite:
+      x-bearap-template: true
+      description: Attributes без readOnly-полей и проекций; при create обязательны required-поля без default.
+      allOf:
+        - $ref: '#/components/schemas/Attributes'
+    RecordMeta:
+      type: object
+      properties:
+        rowVersion: { type: integer }
+        readOnlyFields:
+          description: Видимые поля, которые пользователь не может изменить на этой записи (ADR-0028). readOnly/computed из описания сущности не перечисляются.
+          type: array
+          items: { $ref: '#/components/schemas/FieldName' }
+        hiddenFields:
+          description: Поля, которые раскладка по роли показала бы, но на этой записи они скрыты условным правом view; в attributes их нет (ADR-0015, ADR-0028).
+          type: array
+          items: { $ref: '#/components/schemas/FieldName' }
+        allowedActions:
+          description: Действия, разрешённые на этой записи — имена прав (ADR-0028, ADR-0015).
+          type: array
+          items:
+            type: string
+            pattern: '^(edit|delete|action:([a-z][a-z0-9_]*\.)?[a-z][a-zA-Z0-9]*)$'
+          examples: [[edit, 'action:merge']]
+        relationship:
+          description: Только в /relationships — поля связи (junction.fields).
+          type: object
+        warnings:
+          description: Нарушенные валидации severity=warning.
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+    Resource:
+      type: object
+      required: [type, id, attributes]
+      properties:
+        type: { type: string, examples: [crm_contacts.contact] }
+        id: { $ref: '#/components/schemas/RecordId' }
+        attributes: { $ref: '#/components/schemas/Attributes' }
+        meta: { $ref: '#/components/schemas/RecordMeta' }
+    SingleDocument:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Resource' }
+    CollectionDocument:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Resource' }
+        meta:
+          type: object
+          required: [size, count, nextCursor]
+          properties:
+            size: { type: integer, description: Запрошенный размер страницы. }
+            count: { type: integer, description: Записей на этой странице. }
+            nextCursor: { type: [string, 'null'], description: null — страниц больше нет. }
+            total: { type: integer, description: Только при count=1. }
+    CreateDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [attributes]
+          properties:
+            type: { type: string }
+            id:
+              description: Клиентский id (UUID) — допускается для офлайн-создания и импорта (Предложение v0).
+              $ref: '#/components/schemas/RecordId'
+            attributes: { $ref: '#/components/schemas/AttributesWrite' }
+    UpdateDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [attributes]
+          properties:
+            type: { type: string }
+            id: { $ref: '#/components/schemas/RecordId' }
+            attributes: { $ref: '#/components/schemas/AttributesWrite' }
+    LinkDocument:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [id]
+            properties:
+              type: { type: string }
+              id: { $ref: '#/components/schemas/RecordId' }
+              meta:
+                description: Значения полей связи (junction.fields).
+                type: object
+    LinkResult:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          properties:
+            linked: { type: array, items: { $ref: '#/components/schemas/RecordId' } }
+            updated: { type: array, items: { $ref: '#/components/schemas/RecordId' } }
+            notFound: { type: array, items: { $ref: '#/components/schemas/RecordId' } }
+    ActionDocument:
+      type: object
+      properties:
+        params:
+          description: Параметры по actions[].paramsSchema; доступны в Expression как params.*.
+          type: object
+    ActionResult:
+      type: object
+      properties:
+        data:
+          description: Изменённая запись (если действие её меняло) или результат действия.
+        meta: { type: object }
+    Operation:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, succeeded, failed] }
+        entity: { type: string }
+        method: { type: string, enum: [POST, PATCH, DELETE] }
+        path: { type: string }
+        recordId: { $ref: '#/components/schemas/RecordId' }
+        correlationId: { type: string }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+        result:
+          description: При succeeded — HTTP-статус и тело, которые получил бы синхронный клиент.
+          type: object
+          properties:
+            status: { type: integer }
+            body: {}
+        problem:
+          description: При failed — ошибка (например, validation-failed по новой схеме).
+          $ref: '#/components/schemas/Problem'
+    OperationDocument:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Operation' }
+    AuditEntry:
+      description: Запись журнала аудита (ADR-0036). Формат — Предложение v0.
+      type: object
+      required: [id, occurredAt, operation, actor, changes]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        operation:
+          type: string
+          pattern: '^(create|update|delete|action:([a-z][a-z0-9_]*\.)?[a-z][a-zA-Z0-9]*)$'
+        actor:
+          type: object
+          required: [userId, type]
+          properties:
+            userId: { type: string }
+            type: { type: string, enum: [user, service] }
+            packageId:
+              description: Пакет, записавший изменение через asSystem() (ADR-0015, ADR-0036); иначе null.
+              type: [string, 'null']
+        correlationId: { type: string }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field: { $ref: '#/components/schemas/FieldName' }
+              from: { description: Значение до (нет при masked). }
+              to: { description: Значение после (нет при masked). }
+              masked:
+                description: true — поле sensitive, значения не показываются.
+                type: boolean
+    AuditCollectionDocument:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        meta:
+          type: object
+          required: [size, count, nextCursor]
+          properties:
+            size: { type: integer }
+            count: { type: integer }
+            nextCursor: { type: [string, 'null'] }
+    FieldError:
+      type: object
+      required: [message]
+      properties:
+        field: { type: string }
+        validationId: { type: string }
+        message: { type: string, description: Ключ перевода. }
+        params: { type: object }
+    Problem:
+      description: RFC 9457 Problem Details + расширения BearAP.
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          description: Машинный код — camelCase-форма последнего сегмента type (schema-change-in-progress -> schemaChangeInProgress).
+          type: string
+        correlationId: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+      additionalProperties: true

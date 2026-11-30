@@ -1,0 +1,107 @@
+@startuml c4-l3-kernel
+!include <C4/C4_Component.puml>
+
+title BearAP — Kernel внутри доменного сервиса CRM (C4 L3)
+
+Container(gateway, "Gateway", "Kernel / SwooleApp", "JWT, отозванные сессии, маршрутизация по реестру модулей")
+Container(meta, "Meta", "Kernel / SwooleApp", "Описания сущностей, Studio API, реестр модулей")
+Container(iam, "Identity & Access", "Kernel / SwooleApp", "CompiledPolicy, атрибуты пользователя, JWKS")
+Container(files, "File Storage", "Kernel / SwooleApp", "Файлы, presigned URL")
+ContainerDb(pg, "PostgreSQL", "PostgreSQL", "Схема и роль на модуль; представления <module>_api; аудит; outbox; состояние и очередь окна изменения схемы")
+ContainerQueue(bus, "EventBus", "Redis Streams (MVP) → NATS JetStream", "Интеграционные события")
+
+Container_Boundary(crm, "CRM — доменный сервис") {
+
+  Component(swoole, "SwooleApp adapter", "SwooleApp", "HTTP-сервер, воркеры, роутинг, middleware")
+  Component(di, "DI container", "SwooleApp (upstream)", "Сборка сервисов Kernel и модулей")
+  Component(pools, "Connection pools", "SwooleApp (upstream)", "Пулы PDO и Redis для корутин")
+  Component(ctx, "Request Context", "Kernel, контекст корутины", "correlationId, causationId; пользователь, роли, azp, accessVersion из JWT (проверка по JWKS; расхождение accessVersion → 401)")
+  Component(loader, "Module Loader", "Kernel", "Читает module.json, проверяет версии платформы и зависимости; при конфликте — fail fast; регистрирует модули сервиса в Meta (ADR-0035)")
+
+  Component(recordApi, "Generated Record API", "Kernel", "/api/v1/{entity}[/{id}], filter/sort/fields, q=, POST /query (Expression), курсорная пагинация, /relationships/{link}, /{id}/audit; meta.* в ответе; ошибки RFC 9457")
+  Component(actions, "Action endpoints", "Kernel", "POST /{entity}/{id}/actions/{name} — нестандартные операции модулей и пакетов")
+  Component(window, "Schema Migrator / Schema Change Window queue", "Kernel", "Команда от Meta; координатор DDL (advisory lock); окно в PostgreSQL (видно всем репликам); UI по azp → 503 schema-change-in-progress; API → очередь, N = 10 с, затем 202 + operationId; публикует SchemaChanged")
+
+  Component(policy, "Policy Engine", "Kernel", "Права ролей на действия (в т.ч. action:<name>) и поля, политики на записи; deny overrides; вычисляет meta.readOnlyFields / hiddenFields / allowedActions")
+  Component(accessCache, "Policy / Attribute cache", "Kernel", "CompiledPolicy и атрибуты пользователя по userId из Identity & Access; сброс по PoliciesChanged / UserAccessChanged; accessVersion (ADR-0034)")
+  Component(expr, "Expression Evaluator", "Kernel", "JSON-дерево условий (совместимо с WPS) → SQL-условие / проверка в PHP")
+  Component(hooks, "Hook Pipeline", "Kernel", "Синхронные хуки в транзакции: beforeSave, validate, afterSave; могут изменить данные или отменить операцию; глубина ≤ 8")
+  Component(audit, "Audit hook / Audit Log", "Kernel, стандартный хук", "Пишет аудит в той же транзакции; sensitive поля маскируются; asSystem() помечается id пакета; срок хранения (ADR-0036)")
+  Component(repo, "Record Repository", "Kernel на cycle/database", "Чтение/запись записей динамических сущностей по описаниям; CompiledPolicy → SQL; одно соединение на запрос, SET LOCAL ROLE при входе в API модуля (ADR-0033)")
+  Component(schema, "Schema cache", "Kernel", "Кеш описаний сущностей сервиса; обновляется по SchemaChanged")
+  Component(domainEvents, "Domain Event Dispatcher", "Kernel", "Доменные события внутри процесса после коммита; at-most-once; глубина ≤ 16")
+  Component(outbox, "Outbox + EventBus port", "Kernel", "Запись в outbox в транзакции (без значений sensitive полей), relay в шину; адаптеры Redis Streams / NATS JetStream; идемпотентные консьюмеры")
+  Component(obs, "Observability", "Kernel", "OTLP (трейсы, логи) и Prometheus-формат (метрики) с correlationId / causationId (ADR-0037)")
+
+  Component(modContacts, "Модуль «Контакты»", "Модуль (module.json)", "Сущность crm_contacts.contact; своя схема и роль БД; хуки, подписки, действия")
+  ComponentDb(contactsApi, "crm_contacts_api", "PostgreSQL views", "Read-only представления модуля «Контакты» — публичный контракт (ADR-0033)")
+  Component(modAccounts, "Модуль «Контрагенты»", "Модуль (module.json)", "Сущность «Контрагент»; своя схема и роль БД; хуки, подписки, действия")
+  Component(extPkg, "Пакеты расширений", "Extension Package", "Код, подключаемый к точкам расширения Kernel (в образе при сборке)")
+}
+
+' --- Вход ---
+Rel(gateway, swoole, "HTTP-запросы", "HTTP/JSON")
+Rel(files, recordApi, "Проверка прав на запись-владельца файла", "HTTP/JSON")
+Rel(meta, window, "Применить изменение структуры сущности", "HTTP/JSON")
+
+Rel(swoole, ctx, "Создаёт контекст запроса")
+Rel(swoole, recordApi, "Маршрутизирует CRUD")
+Rel(swoole, actions, "Маршрутизирует действия")
+Rel(ctx, iam, "JWKS для проверки JWT", "HTTP/JSON")
+Rel(ctx, accessCache, "Сверка accessVersion")
+Rel(di, pools, "Предоставляет")
+
+' --- Загрузка модулей ---
+Rel(loader, modContacts, "Загружает и проверяет")
+Rel(loader, modAccounts, "Загружает и проверяет")
+Rel(loader, extPkg, "Загружает и проверяет")
+Rel(loader, di, "Регистрирует сервисы модулей")
+Rel(loader, recordApi, "Генерирует маршруты по сущностям")
+Rel(loader, meta, "Регистрация модулей сервиса", "HTTP/JSON")
+
+' --- Операции над записью ---
+Rel(recordApi, window, "Запись в заблокированную сущность?")
+Rel(recordApi, policy, "Проверка прав")
+Rel(actions, policy, "Проверка прав")
+Rel(policy, accessCache, "CompiledPolicy, атрибуты пользователя")
+Rel(accessCache, iam, "CompiledPolicy; атрибуты по userId", "HTTP/JSON")
+Rel(policy, expr, "Условия политик")
+Rel(recordApi, hooks, "beforeSave / validate / afterSave")
+Rel(hooks, expr, "Правила валидации Studio")
+Rel(recordApi, repo, "Чтение/запись")
+Rel(repo, schema, "Описания сущностей")
+Rel(repo, pools, "Соединения")
+Rel(repo, pg, "SQL", "SQL")
+Rel(repo, outbox, "Record* в той же транзакции")
+Rel(hooks, audit, "afterSave: стандартный хук аудита")
+Rel(audit, pg, "INSERT аудита в той же транзакции", "SQL")
+Rel(recordApi, domainEvents, "После коммита")
+Rel(outbox, pg, "Таблица outbox", "SQL")
+Rel(outbox, bus, "Relay", "EventBus port")
+Rel(bus, outbox, "SchemaChanged, PoliciesChanged, UserAccessChanged, события других сервисов", "EventBus port")
+Rel(outbox, schema, "SchemaChanged → обновить кеш")
+Rel(outbox, accessCache, "PoliciesChanged / UserAccessChanged → сбросить кеш")
+Rel(schema, meta, "Загрузка описаний сущностей", "HTTP/JSON")
+
+' --- Окно изменения схемы ---
+Rel(window, pg, "Advisory lock, DDL, очередь записей", "SQL")
+Rel(window, recordApi, "Выполняет очередь в исходном порядке")
+Rel(window, outbox, "SchemaChanged")
+
+' --- Точки расширения ---
+Rel(modContacts, hooks, "Регистрирует хуки")
+Rel(modAccounts, hooks, "Регистрирует хуки")
+Rel(extPkg, hooks, "Регистрирует хуки")
+Rel(modContacts, domainEvents, "Подписки")
+Rel(extPkg, domainEvents, "Подписки")
+Rel(modAccounts, actions, "Регистрирует действия")
+Rel(extPkg, actions, "Регистрирует действия")
+Rel(modAccounts, modContacts, "Запись: публичный API модуля в процессе, общая транзакция (SET LOCAL ROLE)")
+Rel(modAccounts, contactsApi, "SELECT / JOIN (read-only)", "SQL")
+Rel(modContacts, contactsApi, "Публикует представления")
+Rel(modContacts, outbox, "Публикует интеграционные события")
+
+Rel(obs, ctx, "Берёт correlationId / causationId")
+
+SHOW_LEGEND()
+@enduml

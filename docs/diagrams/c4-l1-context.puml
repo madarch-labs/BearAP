@@ -1,0 +1,29 @@
+@startuml c4-l1-context
+!include <C4/C4_Context.puml>
+
+title BearAP — System Context (C4 L1)
+
+LAYOUT_TOP_DOWN()
+
+Person(user, "Пользователь", "Работает с записями решения (например, CRM): списки, карточки, действия")
+Person(admin, "Администратор / Studio-кастомизатор", "Без кода меняет раскладки, поля, сущности, связи, правила и права; настраивает бизнес-процессы в WPS")
+Person(dev, "Разработчик модулей", "Пишет модули, пакеты расширений и сервисы-расширения на SDK платформы")
+
+System(bearap, "BearAP (Bear Automation Platform)", "Платформа: Gateway, Identity & Access, Meta, File Storage, доменные сервисы с модулями, Shell. Все сервисы — на Kernel поверх SwooleApp")
+
+System_Ext(wps, "WPS (Workflow-Processing-Service)", "Внешний движок бизнес-процессов со своим UI: триггер → условие → действие")
+System_Ext(idp, "Внешние IdP", "OIDC / LDAP / SAML; подключаются плагинами Identity & Access")
+System_Ext(ext, "Сторонние сервисы-расширения и интеграции", "Внешние процессы: подписка на интеграционные события и вызовы REST API")
+
+Rel(user, bearap, "Работает с записями через Shell", "HTTPS")
+Rel(admin, bearap, "Кастомизирует инстанс в Studio, экспортирует пакеты кастомизации", "HTTPS")
+Rel(admin, wps, "Настраивает бизнес-процессы в WPS UI", "HTTPS")
+Rel(dev, bearap, "Поставляет модули и пакеты расширений (в образ при сборке, включение rolling-перезапуском)", "Composer / npm, module.json")
+Rel(dev, ext, "Разрабатывает", "SDK, OpenAPI")
+
+BiRel(bearap, wps, "События Record* → стрим WPS; действия WPS → REST (через WPS Bridge)", "Redis Streams / HTTP JSON")
+Rel(bearap, idp, "Аутентификация пользователей", "OIDC / LDAP / SAML")
+BiRel(ext, bearap, "Интеграционные события и синхронные вызовы", "EventBus / HTTP JSON")
+
+SHOW_LEGEND()
+@enduml

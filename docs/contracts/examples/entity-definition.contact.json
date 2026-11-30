@@ -1,0 +1,174 @@
+{
+  "$schema": "https://bearap.dev/contracts/entity-definition.schema.json",
+  "id": "crm_contacts.contact",
+  "version": "1.2.0",
+  "revision": 17,
+  "module": "crm_contacts",
+  "domainService": "crm",
+  "label": "crm_contacts.LBL_CONTACT",
+  "labelPlural": "crm_contacts.LBL_CONTACTS",
+  "storage": { "schema": "crm_contacts", "table": "contact", "softDelete": false },
+  "layer": { "source": "module", "sourceId": "crm_contacts", "since": "1.0.0" },
+  "recordTitle": ["fullName"],
+  "ownership": { "ownerField": "assignedUserId", "teamsRelation": "teams" },
+  "fields": [
+    { "name": "firstName", "type": "varchar", "label": "crm_contacts.LBL_FIRST_NAME", "length": 100, "searchable": true, "pii": true },
+    { "name": "lastName", "type": "varchar", "label": "crm_contacts.LBL_LAST_NAME", "length": 100, "required": true, "searchable": true, "pii": true },
+    {
+      "name": "fullName", "type": "computed", "label": "crm_contacts.LBL_FULL_NAME", "readOnly": true,
+      "computed": {
+        "resultType": "varchar",
+        "stored": true,
+        "expression": { "fn": "trim", "args": [ { "fn": "concat", "args": [
+          { "fn": "coalesce", "args": [ { "ref": "record.firstName" }, { "const": "" } ] },
+          { "const": " " },
+          { "ref": "record.lastName" } ] } ] }
+      }
+    },
+    { "name": "email", "type": "email", "label": "crm_contacts.LBL_EMAIL", "unique": true, "pii": true },
+    { "name": "phone", "type": "phone", "label": "crm_contacts.LBL_PHONE", "pii": true },
+    {
+      "name": "status", "type": "enum", "label": "crm_contacts.LBL_STATUS", "required": true, "default": "lead",
+      "options": [
+        { "value": "lead", "label": "crm_contacts.LBL_STATUS_LEAD" },
+        { "value": "active", "label": "crm_contacts.LBL_STATUS_ACTIVE" },
+        { "value": "archived", "label": "crm_contacts.LBL_STATUS_ARCHIVED" },
+        { "value": "blocked", "label": "crm_contacts.LBL_STATUS_BLOCKED", "deprecated": true }
+      ]
+    },
+    {
+      "name": "tags", "type": "multienum", "label": "crm_contacts.LBL_TAGS", "default": [],
+      "options": [
+        { "value": "vip", "label": "crm_contacts.LBL_TAG_VIP" },
+        { "value": "partner", "label": "crm_contacts.LBL_TAG_PARTNER" },
+        { "value": "legal", "label": "crm_contacts.LBL_TAG_LEGAL" }
+      ]
+    },
+    { "name": "isVip", "type": "bool", "label": "crm_contacts.LBL_IS_VIP", "default": false, "required": true },
+    { "name": "birthDate", "type": "date", "label": "crm_contacts.LBL_BIRTH_DATE", "pii": true },
+    { "name": "lastContactedAt", "type": "datetime", "label": "crm_contacts.LBL_LAST_CONTACTED_AT", "readOnly": true },
+    { "name": "creditLimit", "type": "currency", "label": "crm_contacts.LBL_CREDIT_LIMIT", "precision": 18, "scale": 2, "min": 0, "currency": { "defaultCurrency": "RUB" } },
+    { "name": "discountPercent", "type": "decimal", "label": "crm_contacts.LBL_DISCOUNT_PERCENT", "precision": 5, "scale": 2, "min": 0, "max": 100, "default": 0 },
+    { "name": "visitsCount", "type": "int", "label": "crm_contacts.LBL_VISITS_COUNT", "default": 0, "readOnly": true },
+    { "name": "notes", "type": "text", "label": "crm_contacts.LBL_NOTES", "searchable": true },
+    { "name": "internalRating", "type": "int", "label": "crm_contacts.LBL_INTERNAL_RATING", "min": 0, "max": 10, "sensitive": true },
+    { "name": "photo", "type": "image", "label": "crm_contacts.LBL_PHOTO", "file": { "maxSizeBytes": 5242880, "mimeTypes": ["image/jpeg", "image/png", "image/webp"] } },
+    { "name": "passportScan", "type": "file", "label": "crm_contacts.LBL_PASSPORT_SCAN", "pii": true, "sensitive": true, "file": { "maxSizeBytes": 20971520, "mimeTypes": ["application/pdf", "image/jpeg"] } },
+    { "name": "extra", "type": "json", "label": "crm_contacts.LBL_EXTRA", "filterable": false, "sortable": false },
+    { "name": "accountId", "type": "relate", "label": "crm_contacts.LBL_ACCOUNT", "relation": "account" },
+    { "name": "assignedUserId", "type": "relate", "label": "crm_contacts.LBL_ASSIGNED_USER", "relation": "assignedUser", "required": true,
+      "default": { "expression": { "ref": "user.id" } } },
+    { "name": "supervisorId", "type": "relate", "label": "crm_contacts.LBL_SUPERVISOR", "relation": "supervisor" },
+    { "name": "branchId", "type": "relate", "label": "crm_contacts.LBL_BRANCH", "relation": "branch", "required": true,
+      "default": { "expression": { "ref": "user.defaultBranchId" } } },
+    { "name": "candidateId", "type": "relate", "label": "crm_contacts.LBL_CANDIDATE", "relation": "candidate" },
+    {
+      "name": "xLoyaltyLevel", "type": "enum", "label": "custom.LBL_LOYALTY_LEVEL",
+      "options": [
+        { "value": "bronze", "label": "custom.LBL_LOYALTY_BRONZE", "layer": { "source": "studio", "sourceId": "instance" } },
+        { "value": "silver", "label": "custom.LBL_LOYALTY_SILVER", "layer": { "source": "studio", "sourceId": "instance" } },
+        { "value": "gold", "label": "custom.LBL_LOYALTY_GOLD", "layer": { "source": "studio", "sourceId": "instance" } }
+      ],
+      "layer": { "source": "studio", "sourceId": "instance", "since": "change-0042" }
+    },
+    {
+      "name": "xOldSegment", "type": "varchar", "label": "custom.LBL_OLD_SEGMENT", "length": 50,
+      "deprecated": true,
+      "layer": { "source": "studio", "sourceId": "instance", "since": "change-0017" }
+    }
+  ],
+  "relations": [
+    {
+      "name": "account", "kind": "manyToOne", "target": "crm_accounts.account", "scope": "service",
+      "label": "crm_contacts.LBL_ACCOUNT", "field": "accountId", "inverse": "contacts", "onDelete": "setNull"
+    },
+    {
+      "name": "assignedUser", "kind": "manyToOne", "target": "platform_iam.user", "scope": "crossService", "targetService": "identity",
+      "label": "crm_contacts.LBL_ASSIGNED_USER", "field": "assignedUserId", "onDelete": "restrict",
+      "projection": ["fullName"]
+    },
+    {
+      "name": "supervisor", "kind": "manyToOne", "target": "platform_iam.user", "scope": "crossService", "targetService": "identity",
+      "label": "crm_contacts.LBL_SUPERVISOR", "field": "supervisorId", "onDelete": "setNull",
+      "projection": ["fullName"]
+    },
+    {
+      "name": "branch", "kind": "manyToOne", "target": "platform_iam.branch", "scope": "crossService", "targetService": "identity",
+      "label": "crm_contacts.LBL_BRANCH", "field": "branchId", "onDelete": "restrict",
+      "projection": ["name"]
+    },
+    {
+      "name": "candidate", "kind": "manyToOne", "target": "ats_candidates.candidate", "scope": "crossService", "targetService": "ats",
+      "label": "crm_contacts.LBL_CANDIDATE", "field": "candidateId", "onDelete": "setNull",
+      "projection": ["fullName", "stage"]
+    },
+    {
+      "name": "teams", "kind": "manyToMany", "target": "platform_iam.team", "scope": "crossService", "targetService": "identity",
+      "label": "crm_contacts.LBL_TEAMS",
+      "junction": { "table": "contact_team" },
+      "projection": ["name"]
+    },
+    {
+      "name": "phones", "kind": "oneToMany", "target": "crm_contacts.contactPhone", "scope": "module",
+      "label": "crm_contacts.LBL_PHONES", "inverseOf": "contact", "onDelete": "cascade"
+    },
+    {
+      "name": "related", "kind": "manyToMany", "target": "crm_contacts.contact", "scope": "module",
+      "label": "crm_contacts.LBL_RELATED_CONTACTS",
+      "junction": {
+        "table": "contact_related",
+        "fields": [
+          { "name": "relationType", "type": "enum", "label": "crm_contacts.LBL_RELATION_TYPE",
+            "options": [
+              { "value": "colleague", "label": "crm_contacts.LBL_RELATION_COLLEAGUE" },
+              { "value": "family", "label": "crm_contacts.LBL_RELATION_FAMILY" }
+            ] }
+        ]
+      }
+    }
+  ],
+  "indexes": [
+    { "id": "contactBranchStatus", "fields": ["branchId", "status"] },
+    { "id": "contactAssigned", "fields": ["assignedUserId", "-createdAt"] },
+    { "id": "contactTags", "fields": ["tags"], "method": "gin" },
+    { "id": "contactActiveEmail", "fields": ["email"], "unique": true,
+      "where": { "field": "record.status", "operator": "notEquals", "value": "archived" },
+      "layer": { "source": "studio", "sourceId": "instance", "since": "change-0051" } }
+  ],
+  "validations": [
+    {
+      "id": "activeNeedsEmailOrPhone",
+      "when": { "field": "record.status", "operator": "equals", "value": "active" },
+      "assert": { "logicalOperator": "or", "conditions": [
+        { "field": "record.email", "operator": "isNotEmpty" },
+        { "field": "record.phone", "operator": "isNotEmpty" }
+      ] },
+      "message": "crm_contacts.ERR_ACTIVE_NEEDS_CONTACT",
+      "fields": ["email", "phone"]
+    },
+    {
+      "id": "birthDateInPast",
+      "assert": { "logicalOperator": "or", "conditions": [
+        { "field": "record.birthDate", "operator": "isNull" },
+        { "field": "record.birthDate", "operator": "lessThan", "value": "today" }
+      ] },
+      "message": "crm_contacts.ERR_BIRTH_DATE_FUTURE",
+      "fields": ["birthDate"]
+    },
+    {
+      "id": "noUnarchive",
+      "on": ["edit"],
+      "when": { "field": "record.status", "operator": "changedFrom", "value": "archived" },
+      "assert": { "field": "user.roleIds", "operator": "contains", "value": "crm.admin" },
+      "message": "crm_contacts.ERR_UNARCHIVE_ADMIN_ONLY",
+      "fields": ["status"]
+    }
+  ],
+  "actions": [
+    { "name": "merge", "label": "crm_contacts.LBL_ACTION_MERGE",
+      "paramsSchema": { "type": "object", "required": ["sourceId"], "properties": { "sourceId": { "type": "string" } } } },
+    { "name": "sendInvite", "label": "crm_contacts.LBL_ACTION_SEND_INVITE", "writes": false },
+    { "name": "acme_registry.verify", "label": "acme_registry.LBL_ACTION_VERIFY",
+      "layer": { "source": "package", "sourceId": "acme_registry", "since": "2.1.0" } }
+  ]
+}

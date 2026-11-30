@@ -1,0 +1,1549 @@
+{
+  "panels": [
+    {
+      "panel_id": "lbl_default_panel",
+      "lbl": "",
+      "rows": [
+        [
+          {
+            "name": "name",
+            "vname": "LBL_NAME",
+            "type": "name",
+            "style_type": [
+              "h1",
+              "noname",
+              "fixed",
+              "right"
+            ],
+            "custom_style": "title",
+            "link": true,
+            "dbType": "varchar",
+            "len": "255",
+            "unified_search": true,
+            "full_text_search": {
+              "boost": 3
+            },
+            "required": false,
+            "importable": "required",
+            "duplicate_merge": "disabled",
+            "merge_filter": "disabled",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "",
+            "help": "",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "size": "20",
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "hidden_rule_form": true,
+            "value": "Коньков Максим Сергеевич",
+            "lbl": "Полное имя"
+          },
+          {
+            "required": false,
+            "name": "photo",
+            "vname": "LBL_PHOTO",
+            "style_type": [
+              "fixed",
+              "right"
+            ],
+            "custom_style": "avatar",
+            "type": "image",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "Фотография кандидата",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": 0,
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 255,
+            "limit": 1,
+            "size": "20",
+            "dbType": "varchar",
+            "border": "",
+            "width": "200",
+            "height": "200",
+            "placeholder": "КМ",
+            "placeholderTemplate": [
+              "last_name",
+              "first_name"
+            ],
+            "actions": {
+              "link": "/photo/d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+              "delete": "/index.php?module=HRPAC_CANDIDATES&entryPoint=deleteAttachment&field=photo&type=HRPAC_CANDIDATES&record=d2615a6c-2274-5861-d32c-6582d1e0e5b4&id=d2615a6c-2274-5861-d32c-6582d1e0e5b4_photo&photo_record_id=d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+            },
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "search_disabled": true,
+            "value": "-_2.png",
+            "lbl": "Фотография"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "city",
+            "vname": "LBL_CITY",
+            "type": "varchar",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "Город",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": true,
+            "merge_filter": "disabled",
+            "query_type": "",
+            "len": "100",
+            "size": "20",
+            "studio": {
+              "listview": false,
+              "popuplist": false
+            },
+            "search_disabled": true,
+            "value": "Екатеринбург",
+            "lbl": "Локация"
+          }
+        ],
+        [
+          {
+            "name": "age",
+            "required": false,
+            "vname": "LBL_AGE",
+            "type": "varchar",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": "3",
+            "size": "20",
+            "source": "non-db",
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "search_disabled": true,
+            "value": "42",
+            "lbl": "Возраст"
+          }
+        ],
+        [
+          {
+            "name": "communications",
+            "type": "MeansCommunication",
+            "vname": "LBL_COMMUNICATIONS",
+            "massupdate": 0,
+            "audited": false,
+            "inline_edit": false,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "dbType": "text",
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "required": true,
+            "search_disabled": true,
+            "value": [
+              {
+                "id": "5132c820-cce7-86ec-a09a-65842ea2b7a8",
+                "value_type": "phone",
+                "sort": "1",
+                "value": "+ () 427-92-83-74-23"
+              },
+              {
+                "id": "52f73c31-069b-b939-e0cd-65842ec12bde",
+                "value_type": "email",
+                "sort": "2",
+                "value": "nfkasdnf@mail.ru"
+              },
+              {
+                "id": "a376b832-9ccf-ef3b-0cb7-65842dba89ad",
+                "value_type": "site",
+                "sort": "0",
+                "value": "https://career.habr.com/"
+              }
+            ],
+            "option": {
+              "value_type_list": {
+                "phone": "Телефон",
+                "email": "Почта",
+                "skype": "Skype",
+                "telegram": "Telegram",
+                "facebook": "Facebook",
+                "habr": "Хабр.Карьера",
+                "linkedin": "LinkedIn",
+                "vkontakte": "Вконтакте",
+                "instagram": "Instagram",
+                "site": "Сайт",
+                "freelance": "Freelance",
+                "icq": "ICQ",
+                "livejournal": "LiveJournal",
+                "moi_krug": "Мой Круг"
+              }
+            },
+            "lbl": "Средства Связи"
+          }
+        ]
+      ]
+    },
+    {
+      "panel_id": "lbl_tags_panel",
+      "lbl": "Теги",
+      "rows": [
+        [
+          {
+            "name": "tags_ids",
+            "vname": "LBL_HRPAC_TAGS",
+            "type": "rellink",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": false,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "source": "non-db",
+            "link": "hrpac_candidates_hrpack_tags",
+            "table": "hrpac_tags",
+            "fields_in_table": [
+              "id",
+              "name",
+              "my_tag"
+            ],
+            "detail_format": [
+              "name"
+            ],
+            "table_option": {
+              "table": "hrpac_tags",
+              "fields_in_table": {
+                "0": "id",
+                "1": "my_tag",
+                "name": [
+                  "name"
+                ]
+              }
+            },
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "rellink_child": "tags_ids_val",
+            "fill_visual_value": true,
+            "option_url": "index.php?module=HRPAC_CANDIDATES&to_pdf=true&action=get_rel_fields_values&iteration=0&field=tags_ids&search_string=",
+            "visual_value": [],
+            "search_disabled": true,
+            "table_options_function": {
+              "name": "get_candidate_tags",
+              "include": "modules/HRPAC_TAGS/CustomTagsSelection.php"
+            },
+            "value": [],
+            "paginationUrl": "index.php?module=HRPAC_CANDIDATES&to_pdf=true&action=get_rel_fields_values&limit=50&offset=0&field=tags_ids&search_string=",
+            "lbl": "Теги"
+          }
+        ]
+      ]
+    },
+    {
+      "panel_id": "lbl_common_info_panel",
+      "lbl": "Общая информация",
+      "rows": [
+        [
+          {
+            "required": false,
+            "name": "pd_status",
+            "vname": "LBL_PD_STATUS",
+            "type": "enum",
+            "massupdate": 0,
+            "default": "not_sent",
+            "no_default": false,
+            "comments": "Обработка персональных данных",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "not_sent": "Не отправлено",
+              "sent": "Ожидание согласия на обработку ПнД",
+              "accepted": "Согласие на обработку ПнД получено",
+              "denied": "Отказ от обработки ПнД"
+            },
+            "studio": {
+              "listview": true,
+              "popuplist": false
+            },
+            "dependency": false,
+            "search_disabled": true,
+            "autocomplete": false,
+            "value": "sent",
+            "label": "LBL_PND_AGREEMENT",
+            "lbl": "Согласие ПнД"
+          }
+        ],
+        [
+          {
+            "name": "nationality",
+            "type": "multienum",
+            "multiple": true,
+            "vname": "LBL_NATIONALITY",
+            "massupdate": 0,
+            "audited": false,
+            "inline_edit": false,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "studio": {
+              "listview": false,
+              "popuplist": false
+            },
+            "required": false,
+            "options": {
+              "ABU DHABI": "АБУ-ДАБИ",
+              "ADEN": "АДЕН",
+              "AFGHANISTAN": "АФГАНИСТАН",
+              "ALBANIA": "АЛБАНИЯ",
+              "ALGERIA": "АЛЖИР",
+              "AMERICAN SAMOA": "ВОСТОЧНОЕ САМОА",
+              "ANDORRA": "АНДОРРА",
+              "ANGOLA": "АНГОЛА",
+              "ANTARCTICA": "АНТАРКТИДА",
+              "ANTIGUA": "АНТИГУА",
+              "ARGENTINA": "АРГЕНТИНА",
+              "ARMENIA": "АРМЕНИЯ",
+              "ARUBA": "АРУБА",
+              "AUSTRALIA": "АВСТРАЛИЯ",
+              "AUSTRIA": "АВСТРИЯ",
+              "AZERBAIJAN": "АЗЕРБАЙДЖАН",
+              "BAHAMAS": "БАГАМСКИЕ ОСТРОВА",
+              "BAHRAIN": "БАХРЕЙН",
+              "BANGLADESH": "БАНГЛАДЕШ",
+              "BARBADOS": "БАРБАДОС",
+              "BELGIUM": "БЕЛЬГИЯ",
+              "BELIZE": "БЕЛИЗ",
+              "BENIN": "БЕНИН",
+              "BERMUDA": "БЕРМУДСКИЕ ОСТРОВА",
+              "BHUTAN": "БУТАН",
+              "BOLIVIA": "БОЛИВИЯ",
+              "BOSNIA": "БОСНИЯ",
+              "BOTSWANA": "БОТСВАНА",
+              "BOUVET ISLAND": "ОСТРОВ БОВЕ",
+              "BRAZIL": "БРАЗИЛИЯ",
+              "BRITISH ANTARCTICA TERRITORY": "БРИТАНСКАЯ АНТАРКТИЧЕСКАЯ ТЕРРИТОРИЯ",
+              "BRITISH INDIAN OCEAN TERRITORY": "БРИТАНСКАЯ ТЕРРИТОРИЯ В ИНДИЙСКОМ ОКЕАНЕ",
+              "BRITISH VIRGIN ISLANDS": "ВИРГИНСКИЕ ОСТРОВА - ВЕЛИКОБРИТАНИЯ",
+              "BRITISH WEST INDIES": "КАРИБСКИЕ ОСТРОВА - ВЕЛИКОБРИТАНИЯ",
+              "BRUNEI": "БРУНЕЙ",
+              "BULGARIA": "БОЛГАРИЯ",
+              "BURKINA FASO": "БУРКИНА-ФАСО",
+              "BURUNDI": "БУРУНДИ",
+              "CAMBODIA": "КАМБОДЖИЯ",
+              "CAMEROON": "КАМЕРУН",
+              "CANADA": "КАНАДА",
+              "CANAL ZONE": "ЗОНА ПАНАМСКОГО КАНАЛА",
+              "CANARY ISLAND": "КАНАРСКИЕ ОСТРОВА",
+              "CAPE VERDI ISLANDS": "ОСТРОВА ЗЕЛЁНОГО МЫСА",
+              "CAYMAN ISLANDS": "КАЙМАНОВЫ ОСТРОВА",
+              "CHAD": "ЧАД",
+              "CHANNEL ISLAND UK": "НОРМАНДСКИЕ ОСТРОВА",
+              "CHILE": "ЧИЛИ",
+              "CHINA": "КИТАЙ",
+              "CHRISTMAS ISLAND": "ОСТРОВ РОЖДЕСТВА",
+              "COCOS (KEELING) ISLAND": "КОКОСОВЫЕ ОСТРОВА",
+              "COLOMBIA": "КОЛУМБИЯ",
+              "COMORO ISLANDS": "КОМОРСКИЕ ОСТРОВА",
+              "CONGO": "КОНГО",
+              "CONGO KINSHASA": "ЗАИР",
+              "COOK ISLANDS": "ОСТРОВА КУКА",
+              "COSTA RICA": "КОСТА-РИКА",
+              "CROATIA": "ХОРВАТИЯ",
+              "CUBA": "КУБА",
+              "CURACAO": "КЮРАСАО",
+              "CYPRUS": "КИПР",
+              "CZECH REPUBLIC": "ЧЕХИЯ",
+              "DAHOMEY": "БЕНИН",
+              "DENMARK": "ДАНИЯ",
+              "DJIBOUTI": "ДЖИБУТИ",
+              "DOMINICA": "ДОМИНИКА",
+              "DOMINICAN REPUBLIC": "ДОМИНИКАНСКАЯ РЕСПУБЛИКА",
+              "DUBAI": "ДУБАЙ",
+              "ECUADOR": "ЭКВАДОР",
+              "EGYPT": "ЕГИПЕТ",
+              "EL SALVADOR": "САЛЬВАДОР",
+              "EQUATORIAL GUINEA": "ЭКВАТОРИАЛЬНАЯ ГВИНЕЯ",
+              "ESTONIA": "ЭСТОНИЯ",
+              "ETHIOPIA": "ЭФИОПИЯ",
+              "FAEROE ISLANDS": "ФАРЕРСКИЕ ОСТРОВА",
+              "FALKLAND ISLANDS": "ФОЛКЛЕНДСКИЕ ОСТРОВА",
+              "FIJI": "ФИДЖИ",
+              "FINLAND": "ФИНЛЯНДИЯ",
+              "FRANCE": "ФРАНЦИЯ",
+              "FRENCH GUIANA": "ФРАНЦУЗСКАЯ ГВИАНА",
+              "FRENCH POLYNESIA": "ФРАНЦУЗСКАЯ ПОЛИНЕЗИЯ",
+              "GABON": "ГАБОН",
+              "GAMBIA": "ГАМБИЯ",
+              "GEORGIA": "ГРУЗИЯ",
+              "GERMANY": "ГЕРМАНИЯ",
+              "GHANA": "ГАНА",
+              "GIBRALTAR": "ГИБРАЛТАР",
+              "GREECE": "ГРЕЦИЯ",
+              "GREENLAND": "ГРЕНЛАНДИЯ",
+              "GUADELOUPE": "ГВАДЕЛУПА",
+              "GUAM": "ГУАМ",
+              "GUATEMALA": "ГВАТЕМАЛА",
+              "GUINEA": "ГВИНЕЯ",
+              "GUYANA": "ГАЙАНА",
+              "HAITI": "ГАИТИ",
+              "HONDURAS": "ГОНДУРАС",
+              "HONG KONG": "ГОНКОНГ",
+              "HUNGARY": "ВЕНГРИЯ",
+              "ICELAND": "ИСЛАНДИЯ",
+              "IFNI": "ИФНИ",
+              "INDIA": "ИНДИЯ",
+              "INDONESIA": "ИНДОНЕЗИЯ",
+              "IRAN": "ИРАН",
+              "IRAQ": "ИРАК",
+              "IRELAND": "ИРЛАНДИЯ",
+              "ISRAEL": "ИЗРАИЛЬ",
+              "ITALY": "ИТАЛИЯ",
+              "IVORY COAST": "БЕРЕГ СЛОНОВОЙ КОСТИ",
+              "JAMAICA": "ЯМАЙКА",
+              "JAPAN": "ЯПОНИЯ",
+              "JORDAN": "ИОРДАНИЯ",
+              "KAZAKHSTAN": "КАЗАХСТАН",
+              "KENYA": "КЕНИЯ",
+              "KOREA": "КНДР",
+              "KOREA, SOUTH": "ЮЖНАЯ КОРЕЯ",
+              "KUWAIT": "КУВЕЙТ",
+              "KYRGYZSTAN": "КИРГИЗИЯ",
+              "LAOS": "ЛАОС",
+              "LATVIA": "ЛАТВИЯ",
+              "LEBANON": "ЛЕВАН",
+              "LEEWARD ISLANDS": "ПОДВЕТРЕННЫЕ ОСТРОВА",
+              "LESOTHO": "ЛЕСОТО",
+              "LIBYA": "ЛИВИЯ",
+              "LIECHTENSTEIN": "ЛИХТЕНШТЕЙН",
+              "LITHUANIA": "ЛИТВА",
+              "LUXEMBOURG": "ЛЮКСЕМБУРГ",
+              "MACAO": "МАКАО",
+              "MACEDONIA": "МАКЕДОНИЯ",
+              "MADAGASCAR": "МАДАГАСКАР",
+              "MALAWI": "МАЛАВИ",
+              "MALAYSIA": "МАЛАЙЗИЯ",
+              "MALDIVES": "МАЛЬДИВЫ",
+              "MALI": "МАЛИ",
+              "MALTA": "МАЛЬТА",
+              "MARTINIQUE": "МАРТИНИКА",
+              "MAURITANIA": "МАВРИТАНИЯ",
+              "MAURITIUS": "МАВРИКИЙ",
+              "MELANESIA": "МЕЛАНЕЗИЯ",
+              "MEXICO": "МЕКСИКА",
+              "MOLDOVIA": "МОЛДАВИЯ",
+              "MONACO": "МОНАКО",
+              "MONGOLIA": "МОНГОЛИЯ",
+              "MOROCCO": "МАРОККО",
+              "MOZAMBIQUE": "МОЗАМБИК",
+              "MYANAMAR": "МЬЯНМА",
+              "NAMIBIA": "НАМИБИЯ",
+              "NEPAL": "НЕПАЛ",
+              "NETHERLANDS": "НИДЕРЛАНДЫ",
+              "NETHERLANDS ANTILLES": "АНТИЛЬСКИЕ ОСТРОВА",
+              "NETHERLANDS ANTILLES NEUTRAL ZONE": "АНТИЛЬСКИЕ ОСТРОВА-НЕЙТРАЛЬНАЯ ЗОНА",
+              "NEW CALADONIA": "НОВАЯ КАЛЕДОНИЯ",
+              "NEW HEBRIDES": "НОВЫЕ ГЕБРИДЫ",
+              "NEW ZEALAND": "НОВАЯ ЗЕЛАНДИЯ",
+              "NICARAGUA": "НИКАРАГУА",
+              "NIGER": "НИГЕР",
+              "NIGERIA": "НИГЕРИЯ",
+              "NORFOLK ISLAND": "НОРФОЛКСКИЕ ОСТРОВА",
+              "NORWAY": "НОРВЕГИЯ",
+              "OMAN": "ОМАН",
+              "OTHER": "Другое",
+              "PACIFIC ISLAND": "МАРИАНСКИЕ ОСТРОВА",
+              "PAKISTAN": "ПАКИСТАН",
+              "PANAMA": "ПАНАМА",
+              "PAPUA NEW GUINEA": "ПАПУА-НОВАЯ ГВИНЕЯ",
+              "PARAGUAY": "ПАРАГВАЙ",
+              "PERU": "ПЕРУ",
+              "PHILIPPINES": "ФИЛИПИНЫ",
+              "POLAND": "ПОЛЬША",
+              "PORTUGAL": "ПОРТУГАЛИЯ",
+              "PORTUGUESE TIMOR": "ВОСТОЧНЫЙ ТИМОР",
+              "PUERTO RICO": "ПУЭРТО-РИКО",
+              "QATAR": "КАТАР",
+              "REPUBLIC OF BELARUS": "РЕСПУБЛИКА БЕЛАРУСЬ",
+              "REPUBLIC OF SOUTH AFRICA": "ЮЖНО-АФРИКАНСКАЯ РЕСПУБЛИКА",
+              "REUNION": "РЕЮНЬОН",
+              "ROMANIA": "РУМЫНИЯ",
+              "RUSSIA": "РОССИЯ",
+              "RWANDA": "РУАНДА",
+              "RYUKYU ISLANDS": "ОСТРОВА РЮКЮ (НАНСЕЙ)",
+              "SABAH": "МАЛАЙЗИЯ",
+              "SAN MARINO": "САН-МАРИНО",
+              "SAUDI ARABIA": "САУДОВСКАЯ АРАВИЯ",
+              "SENEGAL": "СЕНЕГАЛ",
+              "SERBIA": "СЕРБИЯ",
+              "SEYCHELLES": "СЕЙШЕЛЬСКИЕ ОСТРОВА",
+              "SIERRA LEONE": "СЬЕРРА-ЛЕОНЕ ",
+              "SINGAPORE": "СИНГАПУР",
+              "SLOVAKIA": "СЛОВАКИЯ",
+              "SLOVENIA": "СЛОВЕНИЯ",
+              "SOMALILIAND": "СОМАЛИ",
+              "SOUTH AFRICA": "ЮЖНАЯ АФРИКА",
+              "SOUTH YEMEN": "ЮЖНЫЙ ЙЕМЕН",
+              "SPAIN": "ИСПАНИЯ",
+              "SPANISH SAHARA": "ЗАПАДНАЯ САХАРА",
+              "SRI LANKA": "ШРИ-ЛАНКА",
+              "ST. KITTS AND NEVIS": "СЕНТ-КИТС И НЕВИС",
+              "ST. LUCIA": "СЕНТ-ЛЮСИЯ",
+              "SUDAN": "СУДАН",
+              "SURINAM": "СУРИНАМ",
+              "SW AFRICA": "НАМИБИЯ",
+              "SWAZILAND": "СВАЗИЛЕНД",
+              "SWEDEN": "ШВЕЦИЯ",
+              "SWITZERLAND": "ШВЕЙЦАРИЯ",
+              "SYRIA": "СИРИЯ",
+              "TAIWAN": "ТАЙВАНЬ",
+              "TAJIKISTAN": "ТАДЖИКИСТАН",
+              "TANZANIA": "ТАНЗАНИЯ",
+              "THAILAND": "ТАИЛАНД",
+              "TONGA": "ТОНГА",
+              "TRINIDAD": "ТРИНИДАД",
+              "TUNISIA": "ТУНИС",
+              "TURKEY": "ТУРЦИЯ",
+              "UGANDA": "УГАНДА",
+              "UKRAINE": "УКРАИНА",
+              "UNITED ARAB EMIRATES": "ОАЭ",
+              "UNITED KINGDOM": "ВЕЛИКОБРИТАНИЯ",
+              "URUGUAY": "УРУГВАЙ",
+              "US PACIFIC ISLAND": "МАРИАНСКИЕ ОСТРОВА-США",
+              "US VIRGIN ISLANDS": "ВИРГИНСКИЕ ОСТРОВА-США",
+              "USA": "США",
+              "UZBEKISTAN": "УЗБЕКИСТАН",
+              "VANUATU": "ВАНУАТУ",
+              "VATICAN CITY": "ВАТИКАН",
+              "VENEZUELA": "ВЕНЕСУЭЛА",
+              "VIETNAM": "ВЬЕТНАМ",
+              "WAKE ISLAND": "ОКЕАНИЯ",
+              "WEST INDIES": "КАРИБСКИЕ ОСТРОВА",
+              "WESTERN SAHARA": "ЗАПАДНАЯ САХАРА",
+              "YEMEN": "ЙЕМЕН",
+              "ZAIRE": "ЗАИР",
+              "ZAMBIA": "ЗАМБИЯ",
+              "ZIMBABWE": "ЗИМБАБВЕ",
+              "BELARUS": "BELARUS"
+            },
+            "search_disabled": true,
+            "isMultiSelect": true,
+            "autocomplete": false,
+            "value": "РОССИЯ",
+            "label": "LBL_NATIONALITY",
+            "lbl": "Гражданство"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "candidate_status",
+            "vname": "LBL_CANDIDATE_STATUS",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "reportable": true,
+            "merge_filter": "disabled",
+            "query_type": "",
+            "search_disabled": true,
+            "options": {
+              "without_vacancy": "Без вакансии",
+              "under_review": "На рассмотрении",
+              "rejected": "Отклоненный",
+              "works_here": "Работает в компании"
+            },
+            "default": "without_vacancy",
+            "autocomplete": false,
+            "value": "under_review",
+            "label": "LBL_CANDIDATE_STATUS",
+            "lbl": "Статус кандидата"
+          }
+        ],
+        [
+          {
+            "name": "date_entered",
+            "vname": "LBL_DATE_ENTERED",
+            "type": "datetime",
+            "group": "created_by_name",
+            "comment": "Date record created",
+            "enable_range_search": true,
+            "options": {
+              "=": "Равно",
+              "greater_than": "После",
+              "less_than": "До",
+              "last_7_days": "Прошедшие 7 дней",
+              "last_30_days": "Прошедшие 30 дней",
+              "between": "Между",
+              "month": "Месяц",
+              "year": "Год"
+            },
+            "inline_edit": false,
+            "search_disabled": true,
+            "autocomplete": false,
+            "value": "20.12.2023 14:39",
+            "label": "LBL_DATE_ENTERED",
+            "lbl": "Дата создания"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "birth_date",
+            "vname": "LBL_BIRTH_DATE",
+            "type": "date",
+            "massupdate": 0,
+            "no_default": false,
+            "comments": "Дата рождения кандидата",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "size": "20",
+            "enable_range_search": false,
+            "search_disabled": true,
+            "value": "20.08.1983",
+            "label": "LBL_BIRTH_DATE",
+            "lbl": "Дата рождения"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "gender",
+            "vname": "LBL_GENDER",
+            "type": "enum",
+            "massupdate": 0,
+            "default": "",
+            "no_default": false,
+            "comments": "Пол кандидата",
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "MALE": "Мужской",
+              "FEMALE": "Женский"
+            },
+            "studio": {
+              "listview": false,
+              "popuplist": false
+            },
+            "dependency": false,
+            "autocomplete": false,
+            "value": "MALE",
+            "label": "LBL_GENDER",
+            "lbl": "Пол"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "ready_for_relocation",
+            "vname": "LBL_READY_FOR_RELOCATION",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "ready": "Готов к переезду",
+              "possible": "Переезд возможен",
+              "not_ready": "Не готов к переезду"
+            },
+            "autocomplete": false,
+            "value": "",
+            "label": "LBL_READY_FOR_RELOCATION",
+            "lbl": "Готовность к переезду"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "ready_for_business_trip",
+            "vname": "LBL_READY_FOR_BUISNESS_TRIP",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "ready": "Готов",
+              "possible": "Иногда",
+              "not_ready": "Не готов"
+            },
+            "autocomplete": false,
+            "value": "",
+            "label": "LBL_READY_FOR_BUISNESS_TRIP",
+            "lbl": "Готовность к командировкам"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "marital_status",
+            "vname": "LBL_MARITAL_STATUS",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "married": "Состоит в браке",
+              "not_married": "Не состоит в браке"
+            },
+            "autocomplete": false,
+            "value": "",
+            "label": "LBL_MARITAL_STATUS",
+            "lbl": "Семейное положение"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "has_children",
+            "vname": "LBL_HAS_CHILDREN",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "yes": "Есть",
+              "no": "Нет"
+            },
+            "autocomplete": false,
+            "value": "",
+            "label": "LBL_HAS_CHILDREN",
+            "lbl": "Наличие детей"
+          }
+        ],
+        [
+          {
+            "required": false,
+            "name": "has_permission_for_work_in_russia",
+            "vname": "LBL_HAS_PERMISSION_FOR_WORK_IN_RUSSIA",
+            "type": "enum",
+            "massupdate": 0,
+            "no_default": false,
+            "help": "",
+            "importable": "true",
+            "duplicate_merge": "disabled",
+            "duplicate_merge_dom_value": "0",
+            "audited": false,
+            "inline_edit": true,
+            "reportable": true,
+            "unified_search": false,
+            "merge_filter": "disabled",
+            "len": 100,
+            "size": "20",
+            "options": {
+              "yes": "Да",
+              "no": "Нет"
+            },
+            "autocomplete": false,
+            "value": "",
+            "label": "LBL_HAS_PERMISSION_FOR_WORK_IN_RUSSIA",
+            "lbl": "Разрешение на работу в России"
+          }
+        ],
+        [
+          {
+            "name": "created_by_name",
+            "vname": "LBL_CREATED_BY_NAME",
+            "type": "relate",
+            "reportable": false,
+            "link": "created_by_link",
+            "rname": "user_name",
+            "source": "non-db",
+            "table": "users",
+            "id_name": {
+              "name": "created_by",
+              "rname": "user_name",
+              "id_name": "modified_user_id",
+              "vname": "LBL_CREATED",
+              "type": "assigned_user_name",
+              "table": "users",
+              "isnull": "false",
+              "dbType": "id",
+              "group": "created_by_name",
+              "comment": "User who created record",
+              "massupdate": false,
+              "inline_edit": false,
+              "search_disabled": true,
+              "studio": {
+                "listview": true
+              },
+              "value": "1"
+            },
+            "module": "Users",
+            "duplicate_merge": "disabled",
+            "importable": "false",
+            "massupdate": false,
+            "inline_edit": false,
+            "db_concat_fields": [
+              "first_name",
+              "last_name"
+            ],
+            "editable": true,
+            "value": "Administrator Admin",
+            "label": "LBL_CREATED_BY_NAME",
+            "lbl": "Добавил"
+          }
+        ]
+      ]
+    }
+  ],
+  "buttons_menu": [
+    [
+      {
+        "id": "apply_for",
+        "lbl": {
+          "name": "LBL_APPLY_FOR",
+          "type": "string",
+          "value": "Прикрепить к вакансии"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/Plus.svg",
+        "type": "menu_button",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "apply_for"
+        },
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "CustomPopup",
+            "intentType": "check_blocked_to_add_popup",
+            "size": "S",
+            "request": {
+              "url": "/index.php?module=HRPAC_VACANCY&action=check_blocked_to_add",
+              "request_params": {
+                "candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "jsqon_return": 1,
+                "to_pdf": 1
+              }
+            }
+          },
+          {
+            "intentArea": "DynamicPage",
+            "intentType": "list",
+            "module": "HRPAC_VACANCY",
+            "action": "list",
+            "request": {
+              "url": "/index.php?module=HRPAC_VACANCY&action=getListAddVacanciesToCandidate&lsvo=DESC",
+              "request_params": {
+                "candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "jsqon_return": 1,
+                "to_pdf": true,
+                "query": true,
+                "displayMode": "spa",
+                "switchUrlForFilter": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "send_mail",
+        "lbl": {
+          "name": "LBL_MAIL",
+          "type": "string",
+          "value": "Почта"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/EmailOutgoing.svg",
+        "type": "menu_button",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "send_mail"
+        },
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "Popup",
+            "intentType": "edit",
+            "module": "Emails",
+            "size": "M",
+            "request": {
+              "url": "/index.php?module=Emails&action=get_popup_view&popup_type=access_denied_user_output_email&jsqon_return=1&to_pdf=1"
+            }
+          }
+        ]
+      },
+      {
+        "id": "create_event",
+        "lbl": {
+          "name": "LBL_CREATE_EVENT_BUTTON",
+          "type": "string",
+          "value": "Событие"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/NewEvent.svg",
+        "type": "menu_button",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "create_event"
+        },
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "CustomPopup",
+            "intentType": "edit",
+            "size": "L",
+            "request": {
+              "url": "/index.php?module=HRPAC_EVENT&action=get_EditView",
+              "request_params": {
+                "fields[id]": "",
+                "event_id": "",
+                "hrpac_candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "jsqon_return": "1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "add_tag",
+        "lbl": {
+          "name": "LBL_HRPAC_TAG",
+          "type": "string",
+          "value": "Тег"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/Tag.svg",
+        "type": "menu_button",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "detail"
+        },
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "Popup",
+            "intentType": "edit",
+            "module": "HRPAC_TAGS",
+            "request": {
+              "url": "/index.php?module=HRPAC_TAGS&action=editView&to_pdf=true",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "actions",
+        "type": "parent",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "detail"
+        },
+        "colorVisualClass": "blue",
+        "sizeVisualClass": "big",
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/MoreVertical.svg",
+        "child": [
+          {
+            "id": "add_contact",
+            "lbl": {
+              "name": "LBL_CONTACT_BUTTON",
+              "type": "string",
+              "value": "Добавить контакт"
+            },
+            "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/Phone.svg",
+            "type": "menu_button",
+            "custom_acl_check": {
+              "acl_module_name": "HRPAC_CANDIDATES",
+              "acl_action_name": "detail"
+            },
+            "colorVisualClass": "white",
+            "sizeVisualClass": "big",
+            "intents": [
+              {
+                "intentArea": "Popup",
+                "intentType": "edit",
+                "module": "HRPAC_CANDIDATES",
+                "size": "S",
+                "request": {
+                  "url": "/index.php?module=HRPAC_CANDIDATES&action=get_PopupAddContact",
+                  "request_params": {
+                    "candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "save_resume",
+            "lbl": {
+              "name": "LBL_SAVE_RESUME",
+              "type": "string",
+              "value": "Сохранить резюме"
+            },
+            "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/Download.svg",
+            "type": "menu_button",
+            "custom_acl_check": {
+              "acl_module_name": "HRPAC_CANDIDATES",
+              "acl_action_name": "save_resume"
+            },
+            "colorVisualClass": "white",
+            "sizeVisualClass": "big",
+            "custom_display": true,
+            "intents": [
+              {
+                "intentArea": "Popup",
+                "intentType": "edit",
+                "module": "HRPAC_CANDIDATES",
+                "size": "S",
+                "action": "",
+                "request": {
+                  "url": "/index.php?module=HRPAC_CANDIDATES&action=get_PopupSaveCandidate",
+                  "request_params": {
+                    "candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "send_pd",
+            "lbl": {
+              "name": "LBL_SEND_PD",
+              "type": "string",
+              "value": "Отправить согласие ПнД"
+            },
+            "icon": "/modules/HRPAC_CANDIDATES/icons/detail/pageButtons/Send.svg",
+            "type": "menu_button",
+            "custom_acl_check": {
+              "acl_module_name": "HRPAC_CANDIDATES",
+              "acl_action_name": "send_pd"
+            },
+            "colorVisualClass": "white",
+            "sizeVisualClass": "big",
+            "custom_display": true,
+            "intents": [
+              {
+                "intentArea": "Action",
+                "intentType": "detail",
+                "module": "HRPAC_CANDIDATES",
+                "action": "send_pd",
+                "request": {
+                  "url": "/index.php?module=HRPAC_CANDIDATES&action=send_pd",
+                  "request_params": {
+                    "id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                    "to_pdf": true
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ],
+  "subpanels": {
+    "panelColumn": [
+      {
+        "id": "resumes_list",
+        "name": "HRPAC_CANDIDATE_RESUME_DESCRIPTION",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_CANDIDATES_RESUME"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/resume/Avatar.svg",
+        "type": "resumes_list",
+        "lbl": {
+          "name": "LBL_RESUME_SUBPANEL",
+          "type": "string",
+          "value": "Резюме"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "detail",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES_RESUME&action=getCandidatesResumeDetailSubpanelData",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "vacancies",
+        "name": "HRPAC_VACANCY",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_VACANCY"
+        },
+        "icon": "/modules/HRPAC_VACANCY/icons/headermenu/case.svg",
+        "lbl": {
+          "name": "LBL_CANDIDATES_VACANCIES_SUBPANEL",
+          "type": "string",
+          "value": "Вакансии(2)"
+        },
+        "type": "subpanel",
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=getCandidateVacanciesSubpanelData",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "calls",
+        "name": "HRPAC_CALLS",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_CALLS"
+        },
+        "icon": "/modules/HRPAC_CALLS/icons/headermenu/icon.svg",
+        "lbl": {
+          "name": "LBL_CANDIDATES_CALLS_SUBPANEL",
+          "type": "string",
+          "value": "Звонки"
+        },
+        "type": "subpanel",
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=get_subpanel_json_data_SPA",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "hrpac_candidate_hrpac_calls_subpanel",
+                "sort_by": "date_modified",
+                "type_sort": "ASC",
+                "to_pdf": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "events",
+        "name": "CANDIDATES_EVENTS",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_EVENT"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/events/Calendar.svg",
+        "type": "subpanel",
+        "lbl": {
+          "name": "LBL_CANDIDATE_EVENTS_SUBPANEL",
+          "type": "string",
+          "value": "События"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=get_subpanel_json_data_SPA",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "hrpac_candidate_hrpac_event_link",
+                "sort_by": "date_modified",
+                "type_sort": "ASC",
+                "to_pdf": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "found_duplicates",
+        "name": "HRPAC_CANDIDATE_DUPLICATES",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_CANDIDATES_DUPLICATES"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/duplicates/duplicates.svg",
+        "lbl": {
+          "name": "LBL_DUPLICATES",
+          "type": "string",
+          "value": "Дубли"
+        },
+        "type": "subpanel",
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=get_subpanel_json_data_SPA",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "found_duplicates_subpanel",
+                "sort_by": "date_modified",
+                "type_sort": "ASC",
+                "to_pdf": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "comments",
+        "name": "CANDIDATES_COMMENTS",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_COMMENTS"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/comments/Message.svg",
+        "type": "comments",
+        "lbl": {
+          "name": "LBL_COMMENTS",
+          "type": "string",
+          "value": "Комментарии"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "comments",
+            "request": {
+              "url": "index.php?module=HRPAC_COMMENTS&action=get_list_comments&parent_type=HRPAC_CANDIDATES",
+              "request_params": {
+                "parent_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "hrpac_candidates_hrpac_comments_1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "communications",
+        "name": "CANDIDATES_COMMUNICATIONS",
+        "custom_acl_check": {
+          "acl_module_cheker": "BOT_COMMUNICATION"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/communications/Globe.svg",
+        "type": "communications",
+        "lbl": {
+          "name": "LBL_CANDIDATE_COMMUNICATIONS_SUBPANEL",
+          "type": "string",
+          "value": "Коммуникации"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=subpanel_json_data",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "hrpac_candidates_emails",
+                "inline": "1",
+                "HRPAC_CANDIDATES_hrpac_candidates_emails_CELL_ORDER_BY": "date_entered",
+                "HRPAC_CANDIDATES_hrpac_candidates_emails_CELL_offset": 0,
+                "to_pdf": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "documents",
+        "name": "documents",
+        "custom_acl_check": {
+          "acl_module_cheker": "Documents"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/documents/Documents.svg",
+        "type": "documents",
+        "lbl": {
+          "name": "LBL_DOCUMENTS_SUBPANEL",
+          "type": "string",
+          "value": "Документы"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "module": "HRPAC_CANDIDATES",
+            "action": "get_subpanel_json_data",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=get_subpanel_json_data&subpanel=hrpac_candidates_documents_1",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "candidate_questionnaire",
+        "name": "candidate_questionnaire",
+        "custom_acl_check": {
+          "acl_module_cheker": "LKK_CANDIDATE_QUESTIONNAIRE"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/candidate_questionnaire/Candidate_questionnaire.svg",
+        "type": "subpanel",
+        "lbl": {
+          "name": "LBL_CANDIDATE_QUESTIONNAIRE_SUBPANEL",
+          "type": "string",
+          "value": "Анкеты"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES&action=get_subpanel_json_data_SPA",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "subpanel": "hrpac_candidates_lkk_cq",
+                "sort_by": "date_modified",
+                "type_sort": "ASC",
+                "to_pdf": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "audit",
+        "name": "audit",
+        "custom_acl_check": {
+          "acl_module_cheker": "HRPAC_CANDIDATES"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/subpanels/history/Clock.svg",
+        "type": "audit",
+        "lbl": {
+          "name": "LBL_AUDIT_SUBPANEL",
+          "type": "string",
+          "value": "История"
+        },
+        "intents": [
+          {
+            "intentArea": "subpanelUpload",
+            "intentType": "subpanel",
+            "module": "Audit",
+            "action": "Popup",
+            "request": {
+              "url": "/index.php?module=Audit&action=Popup",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "module_name": "HRPAC_CANDIDATES",
+                "count": "25"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "title": {
+    "icon": "/modules/HRPAC_CANDIDATES/icons/detail/header/Users.svg",
+    "main": [
+      {
+        "id": "list",
+        "lbl": {
+          "name": "LBL_MODULE_TITLE",
+          "type": "string",
+          "value": "Кандидаты"
+        },
+        "name": "candidates_list",
+        "type": "link",
+        "intents": [
+          {
+            "intentArea": "DynamicPage",
+            "intentType": "list",
+            "module": "HRPAC_CANDIDATES",
+            "action": "index",
+            "request": {
+              "url": "/index.php?module=HRPAC_CANDIDATES"
+            }
+          }
+        ]
+      },
+      {
+        "name": "candidate_name",
+        "type": "menu_button",
+        "lbl": {
+          "type": "string",
+          "value": "Коньков Максим Сергеевич"
+        }
+      }
+    ],
+    "secondary": [
+      {
+        "name": "last_changes_text",
+        "type": "text",
+        "lbl": {
+          "name": "LBL_LAST_DATE_MODIFIED_TITLE",
+          "type": "string",
+          "value": "Посл. изменение"
+        }
+      },
+      {
+        "name": "last_changes_value",
+        "type": "text",
+        "lbl": {
+          "fromField": "date_modified",
+          "type": "string",
+          "value": "21.12.2023 15:30"
+        }
+      }
+    ],
+    "title_buttons": [
+      {
+        "id": "edit",
+        "lbl": {
+          "type": "empty"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/header/Edit.svg",
+        "colorVisualClass": "darkBlue",
+        "sizeVisualClass": "big",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "edit"
+        },
+        "type": "menu_button",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "DynamicPage",
+            "intentType": "edit",
+            "module": "HRPAC_CANDIDATES",
+            "action": "EditView",
+            "request": {
+              "url": "/index.php?module_name=HRPAC_CANDIDATES&action=getCandidateEditView",
+              "request_params": {
+                "record": "d2615a6c-2274-5861-d32c-6582d1e0e5b4"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "vacancies_on_consideration",
+        "lbl": {
+          "name": "LBL_VACANCIES_ON_CONSIDERATION",
+          "type": "string",
+          "value": "Этапы подбора"
+        },
+        "icon": "/modules/HRPAC_CANDIDATES/icons/detail/header/MenuLeft.svg",
+        "colorVisualClass": "white",
+        "sizeVisualClass": "big",
+        "custom_acl_check": {
+          "acl_module_name": "HRPAC_CANDIDATES",
+          "acl_action_name": "detail"
+        },
+        "type": "customRightPanelButton",
+        "custom_display": true,
+        "intents": [
+          {
+            "intentArea": "RightPanel",
+            "intentType": "list_stages_item",
+            "request": {
+              "url": "/index.php?module=HRPAC_SELECTION_STAGE_CANDIDATES_1&action=get_RightPanel",
+              "request_params": {
+                "candidate_id": "d2615a6c-2274-5861-d32c-6582d1e0e5b4",
+                "content_type": "cand_card"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

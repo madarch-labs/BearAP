@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/edit-layout.schema.json",
+  "title": "BearAP UI metadata: edit layout",
+  "description": "Раскладка формы создания/редактирования записи. Описание — edit-layout.md. Версия контракта 0.2.0.",
+  "$comment": "contractVersion: 0.2.0",
+  "type": "object",
+  "properties": {
+    "layoutType": {
+      "const": "edit"
+    },
+    "layoutId": {
+      "$ref": "common.schema.json#/$defs/LayoutId"
+    },
+    "entity": {
+      "$ref": "common.schema.json#/$defs/EntityRef",
+      "description": "Сущность, которую показывает раскладка. По её описанию Meta проверяет поля и применяет права, а Shell берёт типы, обязательность и подписи полей. Должна совпадать с `request.entity` открывающего интента."
+    },
+    "dataSource": {
+      "description": "Только для нестандартного источника (ADR-0028). Без него Shell работает со стандартным Record API по `entity` и `id` интента.",
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/RecordDataSource"
+        }
+      ],
+      "required": [
+        "createApi"
+      ]
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/PageTitle"
+    },
+    "form": {
+      "$ref": "#/$defs/Form"
+    }
+  },
+  "required": [
+    "layoutType",
+    "layoutId",
+    "entity",
+    "title",
+    "form"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Form": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "panels": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Panel"
+          },
+          "minItems": 1
+        },
+        "hiddenFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HiddenField"
+          }
+        }
+      },
+      "required": [
+        "columns",
+        "panels"
+      ],
+      "additionalProperties": false
+    },
+    "HiddenField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/ElementId"
+        },
+        "field": {
+          "$ref": "common.schema.json#/$defs/FieldName"
+        },
+        "value": {
+          "$ref": "common.schema.json#/$defs/TemplateValue"
+        },
+        "applyOn": {
+          "enum": [
+            "create",
+            "always"
+          ],
+          "default": "create"
+        }
+      },
+      "required": [
+        "id",
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

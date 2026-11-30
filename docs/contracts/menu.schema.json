@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/menu.schema.json",
+  "title": "BearAP UI metadata: main menu layout",
+  "description": "Раскладка главного меню. Описание — menu.md. Версия контракта 0.1.0.",
+  "$comment": "contractVersion: 0.1.0",
+  "type": "object",
+  "properties": {
+    "layoutType": { "const": "menu" },
+    "layoutId": { "$ref": "common.schema.json#/$defs/LayoutId" },
+    "logo": { "$ref": "#/$defs/Logo" },
+    "primaryButtonArea": { "$ref": "#/$defs/MenuItemList" },
+    "fastActionButtonArea": { "$ref": "#/$defs/MenuItemList" },
+    "serviceButtonArea": { "$ref": "#/$defs/MenuItemList" }
+  },
+  "required": ["layoutType", "layoutId", "logo", "primaryButtonArea", "fastActionButtonArea", "serviceButtonArea"],
+  "additionalProperties": false,
+  "$defs": {
+    "Logo": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "icon": { "$ref": "common.schema.json#/$defs/IconKey" },
+        "imageFileId": {
+          "type": "string",
+          "description": "fileId изображения в File Storage (ADR-0030). Взаимоисключающее с icon."
+        },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "labelText": { "type": "string" },
+        "intents": { "$ref": "common.schema.json#/$defs/IntentList" }
+      },
+      "required": ["id"],
+      "additionalProperties": false,
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/LabelRequired" },
+        { "not": { "required": ["icon", "imageFileId"] } }
+      ]
+    },
+    "MenuItemList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/MenuItem" }
+    },
+    "MenuItem": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "type": { "enum": ["menuItem", "parent", "input"] },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "labelText": { "type": "string" },
+        "icon": { "$ref": "common.schema.json#/$defs/IconKey" },
+        "iconOnly": { "type": "boolean", "default": false },
+        "placeholder": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "guard": { "$ref": "common.schema.json#/$defs/Guard" },
+        "intents": { "$ref": "common.schema.json#/$defs/IntentList" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MenuItem" },
+          "minItems": 1
+        }
+      },
+      "required": ["id", "type"],
+      "additionalProperties": false,
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/LabelRequired" },
+        {
+          "if": { "properties": { "type": { "const": "parent" } } },
+          "then": { "required": ["children"], "not": { "required": ["intents"] } },
+          "else": { "required": ["intents"], "not": { "required": ["children"] } }
+        },
+        {
+          "if": { "properties": { "type": { "not": { "const": "input" } } } },
+          "then": { "not": { "required": ["placeholder"] } }
+        }
+      ]
+    }
+  }
+}

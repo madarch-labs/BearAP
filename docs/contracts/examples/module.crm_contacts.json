@@ -1,0 +1,228 @@
+{
+  "$schema": "https://bearap.dev/contracts/module-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "crm_contacts",
+  "vendor": "bearap",
+  "version": "1.4.0",
+  "kind": "module",
+  "name": "crm_contacts.LBL_MODULE_NAME",
+  "description": "crm_contacts.LBL_MODULE_DESCRIPTION",
+  "license": "MIT",
+  "platform": "^1.2.0",
+  "domainService": "crm",
+  "loadPriority": 100,
+  "requires": [
+    {
+      "module": "crm_accounts",
+      "version": "^1.0.0"
+    },
+    {
+      "module": "crm_activities",
+      "version": "^1.1.0",
+      "optional": true
+    }
+  ],
+  "backend": {
+    "namespace": "BearAP\\Modules\\CrmContacts\\",
+    "sourceDir": "src/",
+    "bootstrap": "BearAP\\Modules\\CrmContacts\\CrmContactsModule",
+    "hooks": [
+      {
+        "id": "normalizePhone",
+        "entity": "crm_contacts.contact",
+        "point": "beforeValidate",
+        "handler": "BearAP\\Modules\\CrmContacts\\Hook\\NormalizePhone",
+        "priority": 100
+      },
+      {
+        "id": "uniqueEmail",
+        "entity": "crm_contacts.contact",
+        "point": "validate",
+        "handler": "BearAP\\Modules\\CrmContacts\\Hook\\UniqueEmail"
+      },
+      {
+        "id": "touchAccount",
+        "entity": "crm_contacts.contact",
+        "point": "afterSave",
+        "handler": "BearAP\\Modules\\CrmContacts\\Hook\\TouchAccountLastActivity",
+        "priority": 800
+      }
+    ],
+    "subscriptions": {
+      "domainEvents": [
+        {
+          "id": "unlinkMergedAccount",
+          "event": "BearAP\\Modules\\CrmAccounts\\Event\\AccountsMerged",
+          "handler": "BearAP\\Modules\\CrmContacts\\Listener\\RelinkContactsOnAccountMerge"
+        }
+      ],
+      "integrationEvents": [
+        {
+          "id": "assignedUserProjection",
+          "event": "iam_users.user.recordUpdated",
+          "handler": "BearAP\\Modules\\CrmContacts\\Consumer\\RefreshAssignedUserProjection",
+          "maxAttempts": 10,
+          "ordered": true
+        }
+      ]
+    },
+    "actions": [
+      {
+        "id": "convert",
+        "entity": "crm_contacts.contact",
+        "name": "convert",
+        "scope": "record",
+        "handler": "BearAP\\Modules\\CrmContacts\\Action\\ConvertToCandidate",
+        "requestSchema": "api/convert.request.schema.json",
+        "responseSchema": "api/convert.response.schema.json"
+      }
+    ],
+    "cron": [
+      {
+        "id": "dedupeNightly",
+        "schedule": "0 3 * * *",
+        "handler": "BearAP\\Modules\\CrmContacts\\Cron\\FindDuplicates",
+        "timeout": 1800,
+        "concurrency": "singleton"
+      }
+    ]
+  },
+  "metadata": {
+    "entities": [
+      "metadata/entities/*.json"
+    ],
+    "entityMigrations": "metadata/entity-migrations/",
+    "layouts": [
+      "metadata/layouts/*.json"
+    ],
+    "layoutPatches": [
+      "metadata/layout-patches/*.json"
+    ],
+    "translations": {
+      "path": "metadata/i18n/{lang}.json",
+      "languages": [
+        "ru",
+        "en"
+      ]
+    },
+    "permissions": "metadata/permissions.json",
+    "accessPolicies": "metadata/access-policies.json",
+    "migrations": "migrations/"
+  },
+  "events": {
+    "publishes": [
+      {
+        "type": "crm_contacts.contact.converted",
+        "schemaVersion": "1.1.0",
+        "schema": "events/contact.converted.schema.json"
+      }
+    ],
+    "consumes": [
+      {
+        "type": "iam_users.user.recordUpdated",
+        "schemaVersion": "^1.0.0"
+      }
+    ]
+  },
+  "extensionPoints": {
+    "provides": {
+      "hooks": [
+        {
+          "id": "crm_contacts.contact.beforeConvert",
+          "description": "crm_contacts.LBL_HOOK_BEFORE_CONVERT",
+          "since": "1.2.0",
+          "context": "BearAP\\Modules\\CrmContacts\\Hook\\ConvertContext",
+          "transactional": true
+        }
+      ],
+      "selectors": [
+        {
+          "layoutId": "crm_contacts/contact-detail",
+          "elements": [
+            {
+              "id": "edit",
+              "intentTypes": [
+                "edit"
+              ],
+              "since": "1.0.0"
+            },
+            {
+              "id": "convert",
+              "intentTypes": [
+                "edit"
+              ],
+              "since": "1.2.0"
+            },
+            {
+              "id": "linkAccount",
+              "intentTypes": [
+                "list"
+              ],
+              "since": "1.0.0"
+            },
+            {
+              "id": "mainActions",
+              "since": "1.0.0"
+            },
+            {
+              "id": "defaultPanel",
+              "since": "1.0.0"
+            }
+          ],
+          "elementAliases": {
+            "convertToCandidate": "convert"
+          }
+        }
+      ],
+      "services": [
+        {
+          "id": "crm_contacts.contacts",
+          "interface": "BearAP\\Modules\\CrmContacts\\Api\\ContactsApi",
+          "since": "1.0.0"
+        }
+      ]
+    },
+    "uses": [
+      {
+        "kind": "service",
+        "id": "crm_accounts.accounts"
+      },
+      {
+        "kind": "selectors",
+        "id": "crm_accounts/account-detail",
+        "elements": [
+          "mainActions"
+        ]
+      },
+      {
+        "kind": "service",
+        "id": "crm_activities.timeline",
+        "optional": true
+      }
+    ]
+  },
+  "frontend": {
+    "remote": "crm_contacts",
+    "manifest": "frontend/dist/mf-manifest.json",
+    "entry": "./register",
+    "sdk": "^1.0.0",
+    "eager": false,
+    "exposes": [
+      {
+        "kind": "intentType",
+        "key": "bearap.crm_contacts.convertWizard",
+        "expose": "./ConvertWizard"
+      },
+      {
+        "kind": "fieldWidget",
+        "key": "bearap.crm_contacts.messengerHandle",
+        "expose": "./MessengerHandleField"
+      },
+      {
+        "kind": "widget",
+        "key": "bearap.crm_contacts.contactCard",
+        "expose": "./ContactCardWidget"
+      }
+    ]
+  }
+}

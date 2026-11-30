@@ -1,0 +1,115 @@
+{
+  "logo": {
+    "icon": "/modules/Home/icons/logo/company_logo.svg",
+    "lbl": {
+      "name": "",
+      "type": "string",
+      "value": "TalentForce"
+    }
+  },
+  "primary_button_area": [
+    {
+      "id": "dashboard",
+      "name": "dashboard",
+      "lbl": { "type": "string", "value": "Дашборд" },
+      "type": "menu_item",
+      "icon": "/include/images/headerIcons/Apps.svg",
+      "intents": [{
+        "intentArea": "MainContent",
+        "intentType": "Dashboard",
+        "request": {
+          "url": "/meta-service/list/dashboard"
+        }
+      }]
+    },
+    {
+      "id": "crm_contacts",
+      "name": "crm_contacts",
+      "lbl": { "type": "string", "value": "Контакты" },
+      "type": "menu_item",
+      "icon": "/modules/HRPAC_COORDINATION/icons/header/Applications.svg",
+      "intents": [{
+        "intentArea": "MainContent",
+        "intentType": "list",
+        "request": {
+          "url": "/meta-service/list/crm_contacts/main-list",
+          "request_params": {
+            "save_query": "true",
+            "offset": 0
+          }
+        }
+      }]
+    }
+  ],
+  "fast_action_button_area": [
+    {
+      "type": "parent",
+      "icon": "/include/images/headerIcons/Plus.svg",
+      "lbl": { "type": "empty", "name": "", "value": "" },
+      "child": [
+        {
+          "id": "create",
+          "name": "HRPAC_CANDIDATES",
+          "lbl": { "type": "string", "value": "Добавить кандидата" },
+          "type": "menu_item",
+          "icon": "/modules/HRPAC_CANDIDATES/icons/header/AddUser.svg",
+          "intents": [{
+            "intentArea": "MainContent",
+            "intentType": "edit",
+            "request": {
+              "url": "/legasy/?module=HRPAC_CANDIDATES&action=getCandidateEditView"
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "crm_search",
+      "type": "input",
+      "lbl": { "type": "empty" },
+      "placeholder": "/include/images/headerIcons/Search.svg",
+      "intents": [{
+        "intentArea": "MainContent",
+        "intentType": "search",
+        "request": {
+          "url": "/meta-service/search/search-service/main-search",
+          "request_params": {
+            "search_type": "all_words",
+            "where_to_search": "HRPAC_CANDIDATES",
+            "search_string": "$input"
+          }
+        }
+      }]
+    }
+  ],
+  "service_button_area": [
+    {
+      "id": "users",
+      "name": "users",
+      "lbl": { "type": "string", "value": "Пользователи" },
+      "icon": "/include/images/headerIcons/user-icon.svg",
+      "type": "menu_item",
+      "intents": [{
+        "intentArea": "MainContent",
+        "intentType": "list",
+        "request": {
+          "url": "/meta-service/list/users/main-list",
+          "request_params": { "offset": 0 }
+        }
+      }]
+    },
+    {
+      "name": "Instruments",
+      "lbl": { "type": "string", "value": "Панель администратора" },
+      "icon": "/include/images/headerIcons/Settings.svg",
+      "type": "menu_item",
+      "intents": [{
+        "intentArea": "OuterPage",
+        "intentType": "OuterPage",
+        "request": {
+          "url": "https://test1-back.talentforce.ru/index.php?module=Home&action=instruments&page=catalogs"
+        }
+      }]
+    }
+  ]
+}

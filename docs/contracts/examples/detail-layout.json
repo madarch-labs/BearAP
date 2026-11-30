@@ -1,0 +1,394 @@
+{
+  "layoutType": "detail",
+  "layoutId": "crm_contacts/contact-detail",
+  "entity": "crm_contacts.contact",
+  "title": {
+    "icon": "users",
+    "firstRow": [
+      {
+        "id": "crumbList",
+        "type": "link",
+        "label": "crm_contacts.LBL_MODULE_NAME",
+        "intents": [
+          {
+            "intentArea": "mainContent",
+            "intentType": "list",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-list"
+            }
+          }
+        ]
+      },
+      {
+        "id": "crumbRecord",
+        "type": "text",
+        "labelText": "{{record.fullName}}"
+      }
+    ],
+    "secondRow": [
+      {
+        "id": "lastModified",
+        "type": "field",
+        "label": "platform.LBL_LAST_MODIFIED",
+        "field": "updatedAt"
+      }
+    ],
+    "titleButtons": [
+      {
+        "id": "edit",
+        "label": "platform.LBL_EDIT",
+        "icon": "edit",
+        "iconOnly": true,
+        "variant": "primary",
+        "size": "large",
+        "guard": {
+          "expression": {
+            "field": "record.status",
+            "operator": "notEquals",
+            "value": "archived"
+          },
+          "effect": "disable",
+          "message": "crm_contacts.ERR_ARCHIVED_READONLY"
+        },
+        "intents": [
+          {
+            "intentArea": "mainContent",
+            "intentType": "edit",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-edit",
+              "entity": "crm_contacts.contact",
+              "id": "{{record.id}}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "convert",
+        "label": "crm_contacts.LBL_CONVERT",
+        "icon": "convert",
+        "variant": "secondary",
+        "size": "large",
+        "intents": [
+          {
+            "intentArea": "modal",
+            "intentType": "edit",
+            "size": "medium",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-convert",
+              "entity": "crm_contacts.contact",
+              "id": "{{record.id}}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "accountCard",
+        "label": "crm_contacts.LBL_ACCOUNT_CARD",
+        "icon": "menu-left",
+        "variant": "tertiary",
+        "size": "large",
+        "guard": {
+          "expression": {
+            "field": "record.accountId",
+            "operator": "isNotEmpty"
+          },
+          "effect": "hide"
+        },
+        "intents": [
+          {
+            "intentArea": "drawer",
+            "intentType": "detail",
+            "size": "medium",
+            "request": {
+              "url": "/meta/v1/layouts/crm_accounts/account-detail",
+              "entity": "crm_accounts.account",
+              "id": "{{record.accountId}}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "buttonsMenu": [
+    {
+      "id": "mainActions",
+      "buttons": [
+        {
+          "id": "linkAccount",
+          "label": "crm_contacts.LBL_LINK_ACCOUNT",
+          "icon": "plus",
+          "guard": {
+            "expression": {
+              "field": "record.accountId",
+              "operator": "isEmpty"
+            },
+            "effect": "block",
+            "message": "crm_contacts.ERR_ALREADY_LINKED",
+            "otherwise": [
+              {
+                "intentArea": "drawer",
+                "intentType": "detail",
+                "request": {
+                  "url": "/meta/v1/layouts/crm_accounts/account-detail",
+                  "entity": "crm_accounts.account",
+                  "id": "{{record.accountId}}"
+                }
+              }
+            ]
+          },
+          "intents": [
+            {
+              "intentArea": "modal",
+              "intentType": "list",
+              "size": "large",
+              "request": {
+                "url": "/meta/v1/layouts/crm_accounts/account-picker",
+                "requestParams": {
+                  "contactId": "{{record.id}}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "createAccount",
+          "label": "crm_accounts.LBL_NEW_ACCOUNT",
+          "icon": "building-plus",
+          "intents": [
+            {
+              "intentArea": "modal",
+              "intentType": "edit",
+              "size": "large",
+              "request": {
+                "url": "/meta/v1/layouts/crm_accounts/account-edit",
+                "entity": "crm_accounts.account",
+                "requestParams": {
+                  "primaryContactId": "{{record.id}}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "more",
+          "type": "dropdown",
+          "label": "platform.LBL_MORE_ACTIONS",
+          "icon": "more-vertical",
+          "iconOnly": true,
+          "children": [
+            {
+              "id": "sendInvite",
+              "label": "crm_contacts.LBL_ACTION_SEND_INVITE",
+              "icon": "download",
+              "intents": [
+                {
+                  "intentArea": null,
+                  "intentType": "action",
+                  "request": {
+                    "url": "/api/v1/crm_contacts.contact/{{record.id}}/actions/sendInvite"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "duplicate",
+              "label": "crm_contacts.LBL_DUPLICATE",
+              "icon": "copy",
+              "intents": [
+                {
+                  "intentArea": "modal",
+                  "intentType": "edit",
+                  "size": "large",
+                  "request": {
+                    "url": "/meta/v1/layouts/crm_contacts/contact-edit",
+                    "entity": "crm_contacts.contact",
+                    "requestParams": {
+                      "copyFrom": "{{record.id}}"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delete",
+              "label": "platform.LBL_DELETE",
+              "icon": "trash",
+              "variant": "danger",
+              "intents": [
+                {
+                  "intentArea": null,
+                  "intentType": "delete",
+                  "request": {
+                    "entity": "crm_contacts.contact",
+                    "id": "{{record.id}}"
+                  }
+                },
+                {
+                  "intentArea": "mainContent",
+                  "intentType": "list",
+                  "request": {
+                    "url": "/meta/v1/layouts/crm_contacts/contact-list"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "columns": 2,
+  "panels": [
+    {
+      "id": "defaultPanel",
+      "rows": [
+        {
+          "id": "defaultRow1",
+          "cells": [
+            {
+              "id": "fullName",
+              "type": "field",
+              "field": "fullName",
+              "variant": "heading"
+            },
+            {
+              "id": "photo",
+              "type": "field",
+              "field": "photo",
+              "rowSpan": 3
+            }
+          ]
+        },
+        {
+          "id": "defaultRow2",
+          "cells": [
+            {
+              "id": "accountName",
+              "type": "field",
+              "field": "account.name"
+            }
+          ]
+        },
+        {
+          "id": "defaultRow3",
+          "cells": [
+            {
+              "id": "phone",
+              "type": "field",
+              "field": "phone"
+            },
+            {
+              "id": "email",
+              "type": "field",
+              "field": "email"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commonInfoPanel",
+      "label": "crm_contacts.LBL_PANEL_COMMON_INFO",
+      "collapsible": true,
+      "rows": [
+        {
+          "id": "commonRow1",
+          "cells": [
+            {
+              "id": "status",
+              "type": "field",
+              "field": "status",
+              "inlineEdit": true
+            },
+            {
+              "id": "birthDate",
+              "type": "field",
+              "field": "birthDate",
+              "inlineEdit": true
+            }
+          ]
+        },
+        {
+          "id": "commonRow2",
+          "cells": [
+            {
+              "id": "tags",
+              "type": "field",
+              "field": "tags",
+              "inlineEdit": true
+            },
+            {
+              "id": "isVip",
+              "type": "field",
+              "field": "isVip",
+              "inlineEdit": true
+            }
+          ]
+        },
+        {
+          "id": "commonRow3",
+          "cells": [
+            {
+              "id": "assignedUser",
+              "type": "field",
+              "field": "assignedUser.fullName"
+            }
+          ]
+        },
+        {
+          "id": "commonRow4",
+          "cells": [
+            {
+              "id": "createdAt",
+              "type": "field",
+              "field": "createdAt"
+            },
+            {
+              "id": "commonSpacer",
+              "type": "spacer"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "subpanels": [
+    {
+      "id": "phones",
+      "type": "list",
+      "label": "crm_contacts.LBL_SUBPANEL_PHONES",
+      "icon": "phone",
+      "relationship": "phones",
+      "showCount": true,
+      "request": {
+        "url": "/meta/v1/layouts/crm_contacts/contact-phones-subpanel",
+        "requestParams": {
+          "contactId": "{{record.id}}"
+        }
+      }
+    },
+    {
+      "id": "related",
+      "type": "list",
+      "label": "crm_contacts.LBL_SUBPANEL_RELATED",
+      "icon": "users",
+      "relationship": "related",
+      "request": {
+        "url": "/meta/v1/layouts/crm_contacts/related-contacts-subpanel",
+        "requestParams": {
+          "contactId": "{{record.id}}"
+        }
+      }
+    },
+    {
+      "id": "history",
+      "type": "bearap.shell.auditLog",
+      "label": "platform.LBL_SUBPANEL_HISTORY",
+      "icon": "clock",
+      "collapsed": true,
+      "request": {
+        "url": "/api/v1/crm_contacts.contact/{{record.id}}/audit"
+      }
+    }
+  ]
+}

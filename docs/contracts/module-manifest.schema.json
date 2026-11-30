@@ -1,0 +1,970 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/module-manifest.schema.json",
+  "title": "BearAP Module Manifest (module.json)",
+  "description": "Манифест модуля, пакета расширения или пакета кастомизации (ADR-0025). Kernel проверяет его при старте и не запускается при конфликте (fail fast). См. module-manifest.md. Версия контракта 0.2.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifestVersion",
+    "id",
+    "vendor",
+    "version",
+    "kind",
+    "platform"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "manifestVersion": {
+      "description": "Мажорная версия формата module.json. Предложение v0: сейчас только 1.",
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/ModuleId"
+    },
+    "vendor": {
+      "description": "Поставщик. Используется как первый сегмент ключей Реестра расширений (vendor.module.name). Стандартные модули платформы — bearap.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{1,31}$"
+    },
+    "fieldPrefix": {
+      "description": "Префикс имён полей, которые пакет добавляет в чужие сущности (ADR-0035; поля Studio начинаются с `x`). Значение по умолчанию — Предложение v0: id в camelCase (acme_fns_check → acmeFnsCheck).",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]{1,31}$"
+    },
+    "version": {
+      "$ref": "#/$defs/Semver"
+    },
+    "kind": {
+      "description": "module — владеет сущностями; extensionPackage — меняет поведение чужих модулей через точки расширения; customizationPackage — экспорт журнала Studio, только метаданные (ADR-0024).",
+      "enum": [
+        "module",
+        "extensionPackage",
+        "customizationPackage"
+      ]
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/TranslationKey"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/TranslationKey"
+    },
+    "license": {
+      "description": "SPDX-идентификатор (ADR-0027).",
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "description": "Совместимый диапазон версий платформы (Kernel/SDK).",
+      "$ref": "#/$defs/SemverRange"
+    },
+    "domainService": {
+      "description": "Целевой доменный сервис (ADR-0002). Обязателен для module и extensionPackage.",
+      "$ref": "#/$defs/DomainServiceId"
+    },
+    "loadPriority": {
+      "description": "Предложение v0. Разрешает равенство при топологической сортировке: среди модулей без взаимной зависимости раньше грузится меньшее значение, затем по id.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "default": 500
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "uniqueItems": true
+    },
+    "backend": {
+      "$ref": "#/$defs/Backend"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "events": {
+      "$ref": "#/$defs/Events"
+    },
+    "extensionPoints": {
+      "$ref": "#/$defs/ExtensionPoints"
+    },
+    "frontend": {
+      "$ref": "#/$defs/Frontend"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "module",
+              "extensionPackage"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "domainService"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "customizationPackage"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "backend": false,
+          "frontend": false,
+          "events": false,
+          "extensionPoints": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "extensionPackage"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metadata": {
+            "properties": {
+              "entities": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ModuleId": {
+      "description": "Идентификатор модуля, глобально уникальный (ADR-0035). Стандартные модули — без префикса, сторонние — с префиксом поставщика (`acme_registry`). Префикс всех его сущностей, раскладок, ключей перевода и типов событий.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+      "maxLength": 48
+    },
+    "DomainServiceId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,31}$"
+    },
+    "Semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "SemverRange": {
+      "description": "Диапазон в синтаксисе node-semver (^1.2.0, ~1.4, >=1.2 <2, 1.x, ||). Предложение v0: один синтаксис для PHP и JS.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[\\^~<>=*xX0-9A-Za-z .|+-]+$"
+    },
+    "Id": {
+      "description": "Локальный стабильный id элемента манифеста (уникален внутри своего массива).",
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*$",
+      "maxLength": 64
+    },
+    "EventType": {
+      "description": "<moduleId>.<entityName>.<eventName> или <moduleId>.<eventName>.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-zA-Z0-9]*){1,2}$"
+    },
+    "PhpNamespace": {
+      "description": "PSR-4 префикс, оканчивается на обратный слэш.",
+      "type": "string",
+      "pattern": "^([A-Za-z_][A-Za-z0-9_]*\\\\)+$"
+    },
+    "PhpClass": {
+      "description": "FQCN класса, опционально ::method.",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)+(::[A-Za-z_][A-Za-z0-9_]*)?$"
+    },
+    "RelPath": {
+      "description": "Путь относительно каталога с module.json. Без .. и без ведущего /.",
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "pattern": "(^/|(^|/)\\.\\.(/|$))"
+      }
+    },
+    "PathList": {
+      "description": "Список путей или glob-шаблонов.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RelPath"
+      },
+      "uniqueItems": true
+    },
+    "Deprecation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since"
+      ],
+      "properties": {
+        "since": {
+          "$ref": "#/$defs/Semver"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "removeIn": {
+          "description": "Мажор, в котором будет удалено (не раньше следующего мажора, ADR-0026).",
+          "$ref": "#/$defs/Semver"
+        }
+      }
+    },
+    "Requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "version"
+      ],
+      "properties": {
+        "module": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "version": {
+          "$ref": "#/$defs/SemverRange"
+        },
+        "optional": {
+          "description": "Предложение v0. Если модуль присутствует — версия обязана подходить и он грузится раньше; если отсутствует — не ошибка.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "Backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "namespace",
+        "bootstrap"
+      ],
+      "properties": {
+        "namespace": {
+          "$ref": "#/$defs/PhpNamespace"
+        },
+        "sourceDir": {
+          "$ref": "#/$defs/RelPath",
+          "default": "src/"
+        },
+        "bootstrap": {
+          "description": "Класс, реализующий BearAP\\Kernel\\Module\\ModuleBootstrap (регистрация сервисов в DI, публичного API модуля).",
+          "$ref": "#/$defs/PhpClass"
+        },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HookRegistration"
+          }
+        },
+        "subscriptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "domainEvents": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/DomainEventSubscription"
+              }
+            },
+            "integrationEvents": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IntegrationEventSubscription"
+              }
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActionEndpoint"
+          }
+        },
+        "cron": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CronJob"
+          }
+        }
+      }
+    },
+    "HookPoint": {
+      "anyOf": [
+        {
+          "description": "Стандартные точки Kernel для операций над записью (events.md).",
+          "enum": [
+            "beforeValidate",
+            "validate",
+            "beforeSave",
+            "afterSave",
+            "beforeDelete",
+            "afterDelete"
+          ]
+        },
+        {
+          "description": "Точка, объявленная модулем в extensionPoints.provides.hooks: <moduleId>.<entityName>.<pointName>.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$"
+        }
+      ]
+    },
+    "HookRegistration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "point",
+        "handler"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "entity": {
+          "description": "Обязателен для стандартных точек. Для точек модуля сущность входит в имя точки.",
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "point": {
+          "$ref": "#/$defs/HookPoint"
+        },
+        "handler": {
+          "description": "Класс, реализующий RecordHook (или контракт точки модуля).",
+          "$ref": "#/$defs/PhpClass"
+        },
+        "priority": {
+          "description": "Меньше — раньше. При равенстве — порядок загрузки модулей.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 500
+        }
+      },
+      "if": {
+        "properties": {
+          "point": {
+            "enum": [
+              "beforeValidate",
+              "validate",
+              "beforeSave",
+              "afterSave",
+              "beforeDelete",
+              "afterDelete"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "entity"
+        ]
+      }
+    },
+    "DomainEventSubscription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "event",
+        "handler"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "event": {
+          "description": "Тип доменного события (PHP-класс события или <entity>.recordCreated|recordUpdated|recordDeleted).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhpClass"
+            },
+            {
+              "$ref": "#/$defs/EventType"
+            }
+          ]
+        },
+        "handler": {
+          "$ref": "#/$defs/PhpClass"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 500
+        }
+      }
+    },
+    "IntegrationEventSubscription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "event",
+        "handler"
+      ],
+      "properties": {
+        "id": {
+          "description": "Вместе с id модуля образует имя consumer group: <domainService>.<moduleId>.<id>.",
+          "$ref": "#/$defs/Id"
+        },
+        "event": {
+          "description": "Должен быть объявлен в events.consumes.",
+          "$ref": "#/$defs/EventType"
+        },
+        "handler": {
+          "$ref": "#/$defs/PhpClass"
+        },
+        "maxAttempts": {
+          "description": "Предложение v0. После исчерпания — dead-letter.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "ordered": {
+          "description": "Предложение v0. true — SDK обрабатывает события одного partitionKey последовательно.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "ActionEndpoint": {
+      "description": "Эндпоинт-действие POST /api/v1/{entity}/{id}/actions/{name} или /api/v1/{entity}/actions/{name} (ADR-0029).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "entity",
+        "name",
+        "handler",
+        "scope"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "entity": {
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "name": {
+          "description": "Имя действия в URL. Право на вызов — отдельное право роли `action:<name>` со своими политиками (ADR-0015). Пакет расширения может добавить действие к чужой сущности только в своём неймспейсе (`acme_fns_check.verify`).",
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9_]*\\.)?[a-z][a-zA-Z0-9]*$"
+        },
+        "scope": {
+          "description": "record — на конкретной записи; collection — на сущности.",
+          "enum": [
+            "record",
+            "collection"
+          ]
+        },
+        "handler": {
+          "$ref": "#/$defs/PhpClass"
+        },
+        "requestSchema": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "responseSchema": {
+          "$ref": "#/$defs/RelPath"
+        },
+        "deprecated": {
+          "$ref": "#/$defs/Deprecation"
+        }
+      }
+    },
+    "CronJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schedule",
+        "handler"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "schedule": {
+          "description": "Cron из 5 полей (UTC) или @hourly/@daily/@weekly.",
+          "type": "string",
+          "pattern": "^(@(hourly|daily|weekly|monthly)|(\\S+\\s+){4}\\S+)$"
+        },
+        "handler": {
+          "$ref": "#/$defs/PhpClass"
+        },
+        "timeout": {
+          "description": "Секунды.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 300
+        },
+        "concurrency": {
+          "description": "Предложение v0. singleton — один запуск на весь сервис (advisory lock); perReplica — на каждой реплике.",
+          "enum": [
+            "singleton",
+            "perReplica"
+          ],
+          "default": "singleton"
+        },
+        "actor": {
+          "description": "От чьего имени выполняется задача. Предложение v0: служебный пользователь модуля.",
+          "type": "string",
+          "default": "moduleServiceUser"
+        }
+      }
+    },
+    "Metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "description": "Описания собственных сущностей (entity-definition). Только kind=module.",
+          "$ref": "#/$defs/PathList"
+        },
+        "entityMigrations": {
+          "description": "Миграции описаний сущностей: добавление полей в свои и чужие сущности (ADR-0016, ADR-0024).",
+          "$ref": "#/$defs/RelPath"
+        },
+        "layouts": {
+          "description": "Собственные раскладки (layoutId с префиксом moduleId).",
+          "$ref": "#/$defs/PathList"
+        },
+        "layoutPatches": {
+          "description": "Патчи чужих раскладок (layout-layers.md).",
+          "$ref": "#/$defs/PathList"
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "languages"
+          ],
+          "properties": {
+            "path": {
+              "description": "Шаблон пути с {lang}.",
+              "type": "string",
+              "pattern": "\\{lang\\}"
+            },
+            "languages": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+              }
+            }
+          }
+        },
+        "permissions": {
+          "description": "Права ролей по умолчанию (ADR-0015, access-policy.md). Это слой (ADR-0024): обновление модуля меняет его, изменения администратора сохраняются.",
+          "$ref": "#/$defs/RelPath"
+        },
+        "accessPolicies": {
+          "description": "Политики доступа по умолчанию (access-policy.md). Тоже слой (ADR-0024).",
+          "$ref": "#/$defs/RelPath"
+        },
+        "migrations": {
+          "description": "SQL/PHP-миграции собственных статических таблиц модуля (cycle/database).",
+          "$ref": "#/$defs/RelPath"
+        }
+      }
+    },
+    "Events": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publishes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublishedEvent"
+          }
+        },
+        "consumes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConsumedEvent"
+          }
+        }
+      }
+    },
+    "PublishedEvent": {
+      "description": "Явно публикуемое интеграционное событие. Стандартные recordCreated/recordUpdated/recordDeleted своих сущностей объявлять не нужно — Kernel публикует их сам.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "schemaVersion",
+        "schema"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/EventType"
+        },
+        "schemaVersion": {
+          "$ref": "#/$defs/Semver"
+        },
+        "schema": {
+          "description": "JSON Schema поля payload.",
+          "$ref": "#/$defs/RelPath"
+        },
+        "deprecated": {
+          "$ref": "#/$defs/Deprecation"
+        }
+      }
+    },
+    "ConsumedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "schemaVersion"
+      ],
+      "properties": {
+        "type": {
+          "description": "Тип события; допускается * в позиции сегмента для Record* (например *.*.recordUpdated) — только для сервисов-интеграций.",
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9_]*|\\*)(\\.([a-z][a-zA-Z0-9]*|\\*)){1,2}$"
+        },
+        "schemaVersion": {
+          "description": "Диапазон; обычно ^<major>.",
+          "$ref": "#/$defs/SemverRange"
+        }
+      }
+    },
+    "ExtensionPoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hooks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProvidedHook"
+              }
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProvidedSelectors"
+              }
+            },
+            "services": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProvidedService"
+              }
+            },
+            "expressionOperators": {
+              "description": "Предложение v0 (экспериментально). Операторы выражений, реализованные модулем в PHP и SQL; JS-часть регистрируется во frontend.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+              }
+            }
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsedExtensionPoint"
+          }
+        }
+      }
+    },
+    "ProvidedHook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "since",
+        "context"
+      ],
+      "properties": {
+        "id": {
+          "description": "<moduleId>.<entityName>.<pointName>.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*\\.[a-z][a-zA-Z0-9]*$"
+        },
+        "description": {
+          "$ref": "common.schema.json#/$defs/TranslationKey"
+        },
+        "since": {
+          "$ref": "#/$defs/Semver"
+        },
+        "context": {
+          "description": "Класс контекста, который получает обработчик.",
+          "$ref": "#/$defs/PhpClass"
+        },
+        "transactional": {
+          "description": "Вызывается ли внутри транзакции.",
+          "type": "boolean",
+          "default": true
+        },
+        "deprecated": {
+          "$ref": "#/$defs/Deprecation"
+        }
+      }
+    },
+    "ProvidedSelectors": {
+      "description": "Индекс публичных точек перехвата/патча раскладки. Все стабильные id и так публичны (ADR-0017); здесь — документирование, intentType и переименования.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layoutId",
+        "elements"
+      ],
+      "properties": {
+        "layoutId": {
+          "$ref": "common.schema.json#/$defs/LayoutId"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "since"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/ElementId"
+              },
+              "intentTypes": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/IntentType"
+                }
+              },
+              "since": {
+                "$ref": "#/$defs/Semver"
+              },
+              "deprecated": {
+                "$ref": "#/$defs/Deprecation"
+              }
+            }
+          }
+        },
+        "elementAliases": {
+          "description": "Предложение v0. Старый id → новый id; сборщик слоёв перенаправляет патчи и селекторы перехватчиков (с предупреждением).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProvidedService": {
+      "description": "Публичный внутрипроцессный API модуля для модулей того же доменного сервиса (ADR-0012).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "interface",
+        "since"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+        },
+        "interface": {
+          "$ref": "#/$defs/PhpClass"
+        },
+        "since": {
+          "$ref": "#/$defs/Semver"
+        },
+        "deprecated": {
+          "$ref": "#/$defs/Deprecation"
+        }
+      }
+    },
+    "UsedExtensionPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "hook",
+            "selectors",
+            "service",
+            "expressionOperator"
+          ]
+        },
+        "id": {
+          "description": "id точки; для selectors — LayoutId (<module>/<layoutName>).",
+          "type": "string"
+        },
+        "elements": {
+          "description": "Для kind=selectors: какие id элементов используются (для отчёта об осиротевших патчах и перехватчиках).",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/ElementId"
+          }
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "Frontend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "remote",
+        "manifest",
+        "sdk",
+        "exposes"
+      ],
+      "properties": {
+        "remote": {
+          "description": "Имя MF remote (JS-идентификатор). Предложение v0: совпадает с id модуля (он глобально уникален, ADR-0035).",
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        },
+        "manifest": {
+          "description": "Путь к mf-manifest.json в пакете (в образе сервиса).",
+          "$ref": "#/$defs/RelPath"
+        },
+        "entry": {
+          "description": "Expose с функцией register(registry). Предложение v0.",
+          "type": "string",
+          "pattern": "^\\./[A-Za-z0-9_/-]+$",
+          "default": "./register"
+        },
+        "sdk": {
+          "description": "Совместимый диапазон @bearap/sdk.",
+          "$ref": "#/$defs/SemverRange"
+        },
+        "eager": {
+          "description": "Грузить remote при старте Shell. Обязательно true, если есть регистрации kind=interceptor или expressionOperator.",
+          "type": "boolean",
+          "default": false
+        },
+        "exposes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrontendRegistration"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "exposes": {
+            "contains": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "interceptor",
+                    "expressionOperator"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "eager": {
+            "const": true
+          }
+        },
+        "required": [
+          "eager"
+        ]
+      }
+    },
+    "FrontendRegistration": {
+      "description": "Статическая декларация того, что remote зарегистрирует в Реестре расширений (extension-registry.md). Meta по ней знает, какой remote нужен для ключа, и ловит конфликты до загрузки.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "key"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "intentType",
+            "action",
+            "fieldWidget",
+            "widget",
+            "componentOverride",
+            "interceptor",
+            "expressionOperator"
+          ],
+          "description": "fieldWidget — компонент показа/ввода поля для существующего типа данных (типы данных расширения не добавляют, см. entity-definition.md); widget — самостоятельный виджет раскладки (WidgetCell)."
+        },
+        "key": {
+          "description": "Ключ vendor.module.name (common ExtensionKey). Для componentOverride — ключ переопределяемого компонента: ExtensionKey, стандартный intentType или стандартный WidgetKey.",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ExtensionKey"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/StandardIntentType"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/WidgetKey"
+            }
+          ]
+        },
+        "expose": {
+          "description": "Имя expose в mf-manifest, если регистрация ленивая (компонент грузится по требованию).",
+          "type": "string",
+          "pattern": "^\\./[A-Za-z0-9_/-]+$"
+        },
+        "priority": {
+          "description": "Для componentOverride и interceptor. Упорядочивание: priority по возрастанию, затем порядок загрузки. Interceptor с меньшим значением выполняется раньше; среди componentOverride побеждает последний в этом порядке (как у слоёв).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 500
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "not": {
+              "const": "componentOverride"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "key": {
+            "$ref": "common.schema.json#/$defs/ExtensionKey"
+          }
+        }
+      }
+    }
+  }
+}

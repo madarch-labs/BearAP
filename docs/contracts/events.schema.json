@@ -1,0 +1,581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/events.schema.json",
+  "title": "BearAP Integration Event envelope",
+  "description": "Конверт интеграционного события (ADR-0014, ADR-0004). Схема payload конкретного типа — отдельная JSON Schema из events.publishes модуля; для стандартных recordCreated/recordUpdated/recordDeleted — RecordPayload ниже; для платформенных schemaChanged, operationCompleted, platform_iam.policiesChanged, platform_iam.userAccessChanged — соответствующие $defs. Описание — events.md. Версия контракта 0.1.0.",
+  "$comment": "contractVersion: 0.1.0",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "schemaVersion",
+    "occurredAt",
+    "producer",
+    "correlationId",
+    "causationId",
+    "actor",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "description": "UUID v7 (ADR-0014; упорядочен по времени). Ключ идемпотентности консьюмеров.",
+      "$ref": "#/$defs/UuidV7"
+    },
+    "type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "schemaVersion": {
+      "description": "semver схемы payload этого type. Минор/патч — только добавление полей.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "occurredAt": {
+      "description": "Момент факта (время коммита транзакции для Record*), RFC 3339 UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "service",
+        "module",
+        "version"
+      ],
+      "properties": {
+        "service": {
+          "description": "Доменный или платформенный сервис.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,31}$"
+        },
+        "module": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+        },
+        "version": {
+          "description": "Версия модуля-производителя.",
+          "type": "string"
+        },
+        "instance": {
+          "description": "Предложение v0. Реплика/под, для диагностики.",
+          "type": "string"
+        }
+      }
+    },
+    "correlationId": {
+      "description": "Идентификатор исходного запроса/операции; одинаков для всей цепочки причинности.",
+      "$ref": "#/$defs/TraceId"
+    },
+    "causationId": {
+      "description": "Идентификатор непосредственной причины: id HTTP-запроса, задачи cron или eventId события, которое обработал консьюмер.",
+      "$ref": "#/$defs/TraceId"
+    },
+    "actor": {
+      "$ref": "#/$defs/Actor"
+    },
+    "partitionKey": {
+      "description": "Предложение v0. Ключ упорядочивания: <entity>:<id> для событий записи. Порядок гарантируется только в пределах ключа.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sequence": {
+      "description": "Предложение v0. Монотонный номер из outbox сервиса-производителя (возрастает в пределах producer.service).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "baggage": {
+      "description": "Предложение v0. Строковые пары, которые Kernel без изменений передаёт по всей цепочке причинности (запросы → события → запросы). WPS Bridge хранит здесь wps.origin.",
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-zA-Z0-9_]*)+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 1024
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.record(Created|Updated|Deleted)$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "partitionKey"
+        ],
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RecordPayload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.recordCreated$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "before": {
+                "type": "null"
+              },
+              "record": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.recordUpdated$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "before": {
+                "type": "object"
+              },
+              "record": {
+                "type": "object"
+              },
+              "changedFields": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.recordDeleted$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "before": {
+                "type": "object"
+              },
+              "record": {
+                "type": "null"
+              },
+              "changedFields": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.schemaChanged$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/SchemaChangedPayload"
+          }
+        },
+        "required": [
+          "partitionKey"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "\\.operationCompleted$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/OperationCompletedPayload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "^platform_iam\\.policiesChanged$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/PoliciesChangedPayload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "^platform_iam\\.userAccessChanged$"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/UserAccessChangedPayload"
+          }
+        },
+        "required": [
+          "partitionKey"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "UuidV7": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "TraceId": {
+      "description": "UUID v7 для идентификаторов, порождённых BearAP; внешние системы (WPS) могут передавать свои строки.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$"
+    },
+    "EventType": {
+      "description": "<moduleId>.<entityName>.<eventName> (события сущности, в т. ч. recordCreated/recordUpdated/recordDeleted) или <moduleId>.<eventName>.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-zA-Z0-9]*){1,2}$",
+      "maxLength": 160
+    },
+    "Actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userId",
+        "type"
+      ],
+      "properties": {
+        "userId": {
+          "description": "Пользователь Identity & Access; для type=service — служебный пользователь.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "user",
+            "service"
+          ]
+        },
+        "serviceName": {
+          "description": "Для type=service: имя сервиса/модуля/интеграции (crm, wps_bridge, crm_contacts.cron.dedupeNightly).",
+          "type": "string"
+        }
+      }
+    },
+    "RecordPayload": {
+      "description": "Payload стандартных событий записи. Поля с sensitive: true (ADR-0036) и мягко удалённые (deprecated) в record/before не передаются; изменение sensitive-поля видно только по имени в changedFields.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "entity",
+        "record",
+        "before",
+        "changedFields"
+      ],
+      "properties": {
+        "id": {
+          "description": "id записи.",
+          "type": "string",
+          "minLength": 1
+        },
+        "entity": {
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "record": {
+          "description": "Состояние после операции (null для recordDeleted). Поля — по описанию сущности, без sensitive и deprecated; значения в формате Record API.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "before": {
+          "description": "Состояние до операции (null для recordCreated). Без sensitive и deprecated полей.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "changedFields": {
+          "description": "Имена изменённых полей, включая sensitive (только факт изменения, ADR-0036). recordCreated — поля, заданные при создании; recordDeleted — пусто.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9_]*$"
+          }
+        },
+        "entityRevision": {
+          "description": "Предложение v0. revision описания сущности (entity-definition), по которому сформирован record.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "SchemaChangedPayload": {
+      "description": "Предложение v0. Payload <entity>.schemaChanged: структура сущности изменилась (ADR-0016). Публикует Schema Migrator доменного сервиса-владельца в той же транзакции, что и DDL.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "fromRevision",
+        "toRevision",
+        "changes"
+      ],
+      "properties": {
+        "entity": {
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "fromRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "version": {
+          "description": "semver описания у слоя-владельца.",
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "source",
+            "sourceId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "module",
+                "package",
+                "studio"
+              ]
+            },
+            "sourceId": {
+              "type": "string"
+            },
+            "changeId": {
+              "type": "string"
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "enum": [
+                  "addField",
+                  "updateField",
+                  "deprecateField",
+                  "purgeField",
+                  "addRelation",
+                  "updateRelation",
+                  "deprecateRelation",
+                  "addIndex",
+                  "removeIndex",
+                  "updateValidations",
+                  "addEntity",
+                  "deprecateEntity"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "requiresReindex": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "PoliciesChangedPayload": {
+      "description": "Предложение v0. Payload platform_iam.policiesChanged (ADR-0034): изменились роли или политики. Подписчики сбрасывают кеш CompiledPolicy.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyVersion"
+      ],
+      "properties": {
+        "policyVersion": {
+          "description": "Новая монотонная версия политик.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "roleIds": {
+          "description": "Изменённые роли.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "entities": {
+          "description": "Затронутые сущности; пусто — сбросить кеш целиком.",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/EntityRef"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "UserAccessChangedPayload": {
+      "description": "Предложение v0. Payload platform_iam.userAccessChanged (ADR-0034): изменились роли, атрибуты или статус пользователя. Подписчики сбрасывают кеш атрибутов; токен со старым accessVersion получает 401.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userId",
+        "accessVersion"
+      ],
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accessVersion": {
+          "description": "Новое значение accessVersion (claim access JWT).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "enum": [
+            "rolesChanged",
+            "attributesChanged",
+            "blocked",
+            "sessionRevoked"
+          ]
+        }
+      }
+    },
+    "OperationCompletedPayload": {
+      "description": "Предложение v0. Payload <entity>.operationCompleted: отложенная операция окна изменения схемы завершилась (ADR-0016). Тело результата не передаётся — его отдаёт GET /api/v1/operations/{operationId} автору (actor конверта).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "entity",
+        "status"
+      ],
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/UuidV7"
+        },
+        "entity": {
+          "$ref": "common.schema.json#/$defs/EntityRef"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed"
+          ]
+        },
+        "method": {
+          "enum": [
+            "POST",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "recordId": {
+          "type": "string"
+        },
+        "resultStatus": {
+          "description": "HTTP-статус, который получил бы синхронный клиент.",
+          "type": "integer"
+        },
+        "problemType": {
+          "description": "При failed — type из problem details.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

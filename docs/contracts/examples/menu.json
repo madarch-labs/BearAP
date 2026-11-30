@@ -1,0 +1,165 @@
+{
+  "layoutType": "menu",
+  "layoutId": "platform/main-menu",
+  "logo": {
+    "id": "logo",
+    "icon": "bearap-logo",
+    "labelText": "Acme CRM",
+    "intents": [
+      {
+        "intentArea": "mainContent",
+        "intentType": "dashboard",
+        "request": {
+          "url": "/meta/v1/layouts/platform/home-dashboard"
+        }
+      }
+    ]
+  },
+  "primaryButtonArea": [
+    {
+      "id": "dashboard",
+      "type": "menuItem",
+      "label": "platform.LBL_DASHBOARD",
+      "icon": "apps",
+      "intents": [
+        {
+          "intentArea": "mainContent",
+          "intentType": "dashboard",
+          "request": {
+            "url": "/meta/v1/layouts/platform/home-dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crm_contacts",
+      "type": "menuItem",
+      "label": "crm_contacts.LBL_MODULE_NAME",
+      "icon": "users",
+      "intents": [
+        {
+          "intentArea": "mainContent",
+          "intentType": "list",
+          "request": {
+            "url": "/meta/v1/layouts/crm_contacts/contact-list"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crm_accounts",
+      "type": "menuItem",
+      "label": "crm_accounts.LBL_MODULE_NAME",
+      "icon": "building",
+      "intents": [
+        {
+          "intentArea": "mainContent",
+          "intentType": "list",
+          "request": {
+            "url": "/meta/v1/layouts/crm_accounts/account-list",
+            "requestParams": {
+              "filter[owner][equals]": "{{user.id}}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "fastActionButtonArea": [
+    {
+      "id": "create",
+      "type": "parent",
+      "label": "platform.LBL_CREATE",
+      "icon": "plus",
+      "iconOnly": true,
+      "children": [
+        {
+          "id": "createContact",
+          "type": "menuItem",
+          "label": "crm_contacts.LBL_NEW_CONTACT",
+          "icon": "user-plus",
+          "intents": [
+            {
+              "intentArea": "modal",
+              "intentType": "edit",
+              "size": "large",
+              "request": {
+                "url": "/meta/v1/layouts/crm_contacts/contact-edit",
+                "entity": "crm_contacts.contact"
+              }
+            }
+          ]
+        },
+        {
+          "id": "createAccount",
+          "type": "menuItem",
+          "label": "crm_accounts.LBL_NEW_ACCOUNT",
+          "icon": "building-plus",
+          "intents": [
+            {
+              "intentArea": "modal",
+              "intentType": "edit",
+              "size": "large",
+              "request": {
+                "url": "/meta/v1/layouts/crm_accounts/account-edit",
+                "entity": "crm_accounts.account"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "globalSearch",
+      "type": "input",
+      "label": "platform.LBL_SEARCH",
+      "icon": "search",
+      "placeholder": "platform.LBL_SEARCH_PLACEHOLDER",
+      "intents": [
+        {
+          "intentArea": "mainContent",
+          "intentType": "search",
+          "request": {
+            "url": "/meta/v1/layouts/platform/global-search",
+            "requestParams": {
+              "entities": "crm_contacts.contact,crm_accounts.account",
+              "q": "{{input}}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "serviceButtonArea": [
+    {
+      "id": "users",
+      "type": "menuItem",
+      "label": "platform_users.LBL_MODULE_NAME",
+      "icon": "user-cog",
+      "intents": [
+        {
+          "intentArea": "mainContent",
+          "intentType": "list",
+          "request": {
+            "url": "/meta/v1/layouts/platform_users/user-list"
+          }
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "type": "menuItem",
+      "label": "platform.LBL_HELP",
+      "icon": "help-circle",
+      "intents": [
+        {
+          "intentArea": "outerPage",
+          "intentType": "outerPage",
+          "request": {
+            "url": "https://docs.bearap.dev/"
+          }
+        }
+      ]
+    }
+  ]
+}

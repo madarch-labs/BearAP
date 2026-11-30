@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/detail-layout.schema.json",
+  "title": "BearAP UI metadata: detail layout",
+  "description": "Раскладка карточки просмотра записи. Описание — detail-layout.md. Версия контракта 0.2.0.",
+  "$comment": "contractVersion: 0.2.0",
+  "type": "object",
+  "properties": {
+    "layoutType": {
+      "const": "detail"
+    },
+    "layoutId": {
+      "$ref": "common.schema.json#/$defs/LayoutId"
+    },
+    "entity": {
+      "$ref": "common.schema.json#/$defs/EntityRef",
+      "description": "Сущность, которую показывает раскладка. По её описанию Meta проверяет поля и применяет права, а Shell берёт типы, обязательность и подписи полей. Должна совпадать с `request.entity` открывающего интента."
+    },
+    "dataSource": {
+      "description": "Только для нестандартного источника (ADR-0028). Без него Shell работает со стандартным Record API по `entity` и `id` интента.",
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/RecordDataSource"
+        }
+      ],
+      "not": {
+        "required": [
+          "createApi"
+        ]
+      }
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/PageTitle"
+    },
+    "buttonsMenu": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/ButtonGroup"
+      }
+    },
+    "columns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 1
+    },
+    "panels": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Panel"
+      },
+      "minItems": 1
+    },
+    "subpanels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Subpanel"
+      }
+    }
+  },
+  "required": [
+    "layoutType",
+    "layoutId",
+    "entity",
+    "title",
+    "panels"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Subpanel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/ElementId"
+        },
+        "type": {
+          "description": "`list` — встроенная list-раскладка; иначе ключ компонента расширения.",
+          "anyOf": [
+            {
+              "const": "list"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/ExtensionKey"
+            }
+          ]
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/TranslationKey"
+        },
+        "labelText": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "common.schema.json#/$defs/IconKey"
+        },
+        "relationship": {
+          "description": "Имя связи из описания сущности, которую показывает подпанель.",
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9_]*$"
+        },
+        "request": {
+          "$ref": "common.schema.json#/$defs/IntentRequest"
+        },
+        "showCount": {
+          "type": "boolean",
+          "default": false
+        },
+        "collapsed": {
+          "type": "boolean",
+          "default": false
+        },
+        "guard": {
+          "$ref": "common.schema.json#/$defs/Guard"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "request"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/LabelRequired"
+        }
+      ]
+    }
+  }
+}

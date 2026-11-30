@@ -1,0 +1,86 @@
+@startuml c4-l2-containers
+!include <C4/C4_Container.puml>
+
+title BearAP — Containers (C4 L2)
+
+Person(user, "Пользователь", "Работает с записями решения")
+Person(admin, "Администратор / Studio-кастомизатор", "Кастомизирует инстанс в Studio")
+
+System_Boundary(bearap, "BearAP") {
+  Container(shell, "Shell", "React + TypeScript, Module Federation 2.0", "SPA в браузере: интенты, Intent Dispatcher, Реестр расширений; загружает remotes модулей и Studio-remote по списку из Meta")
+
+  Container(gateway, "Gateway", "PHP, Kernel / SwooleApp", "Проверка JWT (JWKS) и списка отозванных сессий (ADR-0034); маршрутизация /api/v1/{entity} по реестру модулей из Meta (ADR-0035); раздача статики Shell и remotes; SSE-канал в Shell (ADR-0037)")
+  Container(iam, "Identity & Access", "PHP, Kernel / SwooleApp", "Пользователи, роли, команды (как модули); CompiledPolicy и атрибуты пользователя по userId; access JWT (5 мин: sub, azp, роли, accessVersion) + refresh, JWKS; OAuth2 client credentials; внешние IdP плагинами")
+  Container(meta, "Meta", "PHP, Kernel / SwooleApp", "Описания сущностей, раскладки со слоями кастомизации, Studio API, журнал изменений, реестр включённых remotes, реестр модулей доменных сервисов (ADR-0035)")
+  Container(files, "File Storage", "PHP, Kernel / SwooleApp", "Presigned URL для загрузки/выдачи, fileId; проверка прав через доменный сервис-владелец записи; уборка осиротевших файлов")
+
+  Container(crm, "CRM — доменный сервис", "PHP, Kernel / SwooleApp", "Модули «Контакты», «Контрагенты»; сгенерированный Record API, действия, хуки, политики, аудит, outbox; Schema Migrator; несёт статику своих remotes")
+
+  ContainerQueue(bus, "EventBus", "Redis Streams (MVP) → NATS JetStream", "Интеграционные события (Record*, SchemaChanged и др.); публикация только через порт EventBus и outbox")
+  ContainerDb(redis, "Redis", "Redis", "Кеш: раскладки Meta по ключу (раскладка, набор ролей, версия слоёв)")
+  ContainerDb(pg, "PostgreSQL", "PostgreSQL", "Отдельная схема и роль на модуль, представления <module>_api; outbox; аудит; состояние и очередь окна изменения схемы")
+  ContainerDb(s3, "Объектное хранилище", "S3-совместимое / MinIO", "Бинарные данные файлов")
+}
+
+System_Boundary(extsvc, "Сервисы-расширения") {
+  Container(bridge, "WPS Bridge", "Сервис-расширение", "События Record* → стрим WPS crm_events; REST в стиле JSON:API для WPS → Gateway; работает от служебного пользователя BearAP")
+}
+
+System_Ext(wps, "WPS (Workflow-Processing-Service)", "Отдельное приложение со своим UI; исполняет бизнес-процессы")
+System_Ext(idp, "Внешние IdP", "OIDC / LDAP / SAML")
+System_Ext(ext, "Сторонние сервисы-расширения и интеграции", "Внешние процессы на любом языке; служебные пользователи по OAuth2 client credentials")
+System_Ext(obsStack, "Стек наблюдаемости", "Эталон: OpenTelemetry Collector + Grafana Tempo / Loki / Prometheus-Mimir; рекомендован, не обязателен (ADR-0037)")
+
+' --- Люди ---
+Rel(user, shell, "Использует", "HTTPS")
+Rel(admin, shell, "Studio-remote", "HTTPS")
+Rel(admin, wps, "WPS UI", "HTTPS")
+
+' --- Фронт ---
+Rel(shell, gateway, "API (JWT), статика Shell и remotes", "HTTPS, HTTP/JSON")
+Rel(gateway, shell, "События: раскладка изменилась, операция завершена, доступ изменён", "SSE")
+Rel(shell, s3, "Загрузка и скачивание файлов по presigned URL", "HTTPS")
+
+' --- Gateway ---
+Rel(gateway, iam, "Логин, refresh, JWKS", "HTTP/JSON")
+Rel(gateway, meta, "Раскладки, меню, список remotes, Studio API; реестр модулей для маршрутизации", "HTTP/JSON")
+Rel(gateway, crm, "Record API (сервис-владелец по реестру), действия, статика remotes", "HTTP/JSON")
+Rel(gateway, files, "Presigned URL, метаданные файлов", "HTTP/JSON")
+
+' --- Сервис ↔ сервис ---
+Rel(meta, iam, "Права ролей на поля (для очистки раскладок)", "HTTP/JSON")
+Rel(crm, iam, "CompiledPolicy, атрибуты пользователя по userId (кеш), JWKS", "HTTP/JSON")
+Rel(crm, meta, "Регистрация модулей при старте; описания своих сущностей (кеш)", "HTTP/JSON")
+Rel(meta, crm, "Команда Schema Migrator: изменение схемы сущности", "HTTP/JSON")
+Rel(files, crm, "Проверка прав на запись-владельца файла", "HTTP/JSON")
+Rel(iam, idp, "Внешняя аутентификация (плагины)", "OIDC / LDAP / SAML")
+
+' --- Хранилища ---
+Rel(crm, pg, "Записи, аудит, outbox, окно; SET LOCAL ROLE на модуль; DDL через Schema Migrator (advisory lock)", "SQL")
+Rel(meta, pg, "Метаданные, слои, журнал изменений", "SQL")
+Rel(iam, pg, "Пользователи, роли, политики", "SQL")
+Rel(meta, redis, "Кеш раскладок", "RESP")
+Rel(files, s3, "Presigned URL, удаление", "S3 API")
+
+' --- События ---
+Rel(crm, bus, "Record* (без значений sensitive полей), SchemaChanged, интеграционные события (relay outbox)", "EventBus port")
+Rel(iam, bus, "PoliciesChanged, UserAccessChanged", "EventBus port")
+Rel(bus, crm, "SchemaChanged → кеш описаний; PoliciesChanged / UserAccessChanged → кеш доступа; события других сервисов → проекции", "EventBus port")
+Rel(bus, files, "RecordDeleted → удалить файлы", "EventBus port")
+
+' --- WPS ---
+Rel(bus, bridge, "Record*", "EventBus port")
+Rel(bridge, wps, "Стрим crm_events", "Redis Streams (WPS)")
+Rel(wps, bridge, "Действия процесса: REST в стиле JSON:API, заголовки X-WPS-*", "HTTP/JSON")
+Rel(bridge, gateway, "Запросы от служебного пользователя (JWT), causationId", "HTTP/JSON")
+
+' --- Сторонние ---
+Rel(ext, gateway, "REST API", "HTTP/JSON")
+BiRel(ext, bus, "Интеграционные события (consumer group, SDK PHP/TS)", "EventBus port")
+
+' --- Наблюдаемость ---
+Rel(gateway, obsStack, "Трейсы, логи, метрики", "OTLP / Prometheus")
+Rel(crm, obsStack, "Трейсы, логи, метрики", "OTLP / Prometheus")
+
+SHOW_LEGEND()
+@enduml

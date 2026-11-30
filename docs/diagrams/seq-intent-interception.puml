@@ -1,0 +1,56 @@
+@startuml seq-intent-interception
+title Перехват интента: guard из метаданных и перехватчик before из пакета расширения (ADR-0022)
+autonumber
+
+actor "Пользователь" as U
+participant "Layout Renderer\n(кнопка добавлена\nпатчем слоя)" as R
+participant "Intent Dispatcher" as D
+participant "Guard evaluator\n(Expression → JS)" as G
+participant "Extension Registry" as Reg
+participant "Перехватчик before\n(remote пакета)" as I
+participant "Gateway" as GW
+participant "CRM — доменный сервис\n(действие пакета)" as CRM
+participant "Обработчик интента\n(стандартный компонент)" as H
+
+U -> R : клик по кнопке (id элемента)
+R -> D : dispatch(intent: intentType, area, параметры)
+D -> G : guard из метаданных элемента
+alt guard не выполнен
+  G --> D : показать ошибку или выполнить другой интент
+  D --> U : ошибка / другой интент
+else guard выполнен
+  G --> D : ok
+  D -> Reg : перехватчики по селектору\n(раскладка, id элемента, intentType)
+  Reg --> D : [before из пакета]
+  D -> I : before(intent, контекст)
+  I -> GW : POST /api/v1/{entity}/{id}/actions/{name} (JWT)
+  GW -> CRM : действие пакета
+  CRM -> CRM : права (Policy Engine), логика пакета
+  CRM --> GW : результат
+  GW --> I : результат
+  alt ошибка или таймаут перехватчика (3 с)
+    D --> U : действие заблокировано (before/around — fail-closed)
+  else abort(error)
+    I --> D : abort(error)
+    D --> U : показать ошибку, интент не выполняется
+  else replace(intents[])
+    I --> D : replace([intent: modal-попап пакета])
+    D -> Reg : компонент попапа по ключу
+    D --> U : попап в модальной области
+  else continue
+    I --> D : continue
+    D -> H : исполнить исходный интент
+    H --> U : стандартный попап / действие
+  end
+end
+
+note over D, I
+  Фронтовые проверки — только UX.
+  Защита данных — хук или политика на бэке.
+  id элементов, селекторы, сигнатура перехватчика,
+  стандартные intentType — публичный API (ADR-0026).
+  before/around fail-closed, after fail-open (ADR-0022).
+  Действие пакета на чужой сущности — в неймспейсе
+  пакета, право action:<name> (ADR-0015).
+end note
+@enduml

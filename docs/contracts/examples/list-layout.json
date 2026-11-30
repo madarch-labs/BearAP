@@ -1,0 +1,185 @@
+{
+  "layoutType": "list",
+  "layoutId": "crm_contacts/contact-list",
+  "dataSource": {
+    "entity": "crm_contacts.contact",
+    "api": "/api/v1/crm_contacts.contact",
+    "query": {
+      "filter[status][notEquals]": "archived",
+      "sort": "-updatedAt"
+    },
+    "pageSize": 25
+  },
+  "title": {
+    "icon": "users",
+    "firstRow": [
+      {
+        "id": "crumbList",
+        "type": "text",
+        "label": "crm_contacts.LBL_MODULE_NAME"
+      }
+    ],
+    "titleButtons": [
+      {
+        "id": "create",
+        "label": "crm_contacts.LBL_NEW_CONTACT",
+        "icon": "user-plus",
+        "variant": "primary",
+        "intents": [
+          {
+            "intentArea": "modal",
+            "intentType": "edit",
+            "size": "large",
+            "request": {
+              "url": "/meta/v1/layouts/crm_contacts/contact-edit",
+              "entity": "crm_contacts.contact"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "columns": [
+    {
+      "id": "fullName",
+      "field": "fullName",
+      "sortable": true,
+      "width": 240
+    },
+    {
+      "id": "accountName",
+      "field": "account.name",
+      "sortable": true,
+      "intents": [
+        {
+          "intentArea": "drawer",
+          "intentType": "detail",
+          "size": "medium",
+          "request": {
+            "url": "/meta/v1/layouts/crm_accounts/account-detail",
+            "entity": "crm_accounts.account",
+            "id": "{{record.accountId}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "field": "email"
+    },
+    {
+      "id": "status",
+      "field": "status",
+      "sortable": true,
+      "align": "center"
+    },
+    {
+      "id": "updatedAt",
+      "field": "updatedAt",
+      "sortable": true,
+      "align": "end"
+    },
+    {
+      "id": "createdById",
+      "field": "createdById",
+      "defaultHidden": true
+    }
+  ],
+  "quickSearch": {
+    "id": "quickSearch",
+    "placeholder": "crm_contacts.LBL_SEARCH_PLACEHOLDER"
+  },
+  "filters": [
+    {
+      "id": "statusFilter",
+      "field": "status",
+      "operators": [
+        "equals",
+        "in"
+      ],
+      "defaultOperator": "in",
+      "quick": true
+    },
+    {
+      "id": "accountFilter",
+      "field": "accountId",
+      "operators": [
+        "equals",
+        "isEmpty"
+      ],
+      "quick": true
+    },
+    {
+      "id": "assignedUserFilter",
+      "field": "assignedUserId",
+      "label": "crm_contacts.LBL_MY_CONTACTS",
+      "operators": [
+        "equals"
+      ],
+      "defaultValue": "{{user.id}}"
+    },
+    {
+      "id": "updatedAtFilter",
+      "field": "updatedAt",
+      "operators": [
+        "between",
+        "greaterOrEqual",
+        "lessOrEqual"
+      ]
+    }
+  ],
+  "massActions": [
+    {
+      "id": "massArchive",
+      "label": "crm_contacts.LBL_ARCHIVE_SELECTED",
+      "icon": "archive",
+      "variant": "danger",
+      "intents": [
+        {
+          "intentArea": null,
+          "intentType": "action",
+          "request": {
+            "url": "/api/v1/crm_contacts.contact/actions/archive",
+            "requestParams": {
+              "ids": "{{selection.ids}}"
+            }
+          }
+        },
+        {
+          "intentArea": null,
+          "intentType": "refresh"
+        }
+      ]
+    }
+  ],
+  "rowIntents": [
+    {
+      "intentArea": "mainContent",
+      "intentType": "detail",
+      "request": {
+        "url": "/meta/v1/layouts/crm_contacts/contact-detail",
+        "entity": "crm_contacts.contact",
+        "id": "{{record.id}}"
+      }
+    }
+  ],
+  "rowActions": [
+    {
+      "id": "rowEdit",
+      "label": "platform.LBL_EDIT",
+      "icon": "edit",
+      "intents": [
+        {
+          "intentArea": "modal",
+          "intentType": "edit",
+          "size": "large",
+          "request": {
+            "url": "/meta/v1/layouts/crm_contacts/contact-edit",
+            "entity": "crm_contacts.contact",
+            "id": "{{record.id}}"
+          }
+        }
+      ]
+    }
+  ]
+}

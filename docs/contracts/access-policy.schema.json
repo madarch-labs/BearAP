@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bearap.dev/contracts/access-policy.schema.json",
+  "title": "BearAP Access Policy (Role)",
+  "description": "Роль с правами действие x сущность, правами на поля и политиками на записи (ADR-0015, ADR-0007). Хранится в Identity & Access; права по умолчанию поставляет модуль (ADR-0011), Studio меняет их слоем инстанса. $defs/CompiledPolicy — форма, в которой доменный сервис получает политики.",
+  "$ref": "#/$defs/Role",
+  "$defs": {
+    "EntityRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+    },
+    "ActionName": {
+      "description": "Стандартные действия: view, create, edit, delete, export. Кастомное действие — отдельное право action:<name>, где name — entityDefinition.actions[].name; действие пакета — в его неймспейсе: action:acme_registry.verify (ADR-0015).",
+      "type": "string",
+      "pattern": "^(view|create|edit|delete|export|action:([a-z][a-z0-9_]*\\.)?[a-z][a-zA-Z0-9]*)$"
+    },
+    "Effect": { "enum": ["allow", "deny"] },
+    "Scope": {
+      "description": "Сахар над Expression по ownership сущности. all — без ограничения; owner — record.<ownerField> = user.id; team — пересечение record.<teamsRelation> и user.teamIds; subordinates — владелец подчинён пользователю (reportsTo) или сам пользователь; ownerOrTeam — owner или team.",
+      "enum": ["all", "owner", "team", "ownerOrTeam", "subordinates"]
+    },
+    "LayerSource": {
+      "type": "object",
+      "required": ["source", "sourceId"],
+      "properties": {
+        "source": { "enum": ["module", "package", "studio"] },
+        "sourceId": { "type": "string" },
+        "since": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Role": {
+      "type": "object",
+      "required": ["id", "label", "version", "layer"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "id": {
+          "description": "Стабильный id роли: <moduleId|packageId|custom>.<roleName>.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-zA-Z0-9]*$"
+        },
+        "label": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "description": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "version": { "type": "string" },
+        "layer": { "$ref": "#/$defs/LayerSource" },
+        "system": { "description": "Служебная роль (например, роль WPS Bridge): не назначается людям через UI.", "type": "boolean", "default": false },
+        "permissions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Permission" }
+        },
+        "fieldPermissions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FieldPermission" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Permission": {
+      "description": "Право/политика на действие с записями сущности. Без scope и condition — на все записи.",
+      "type": "object",
+      "required": ["id", "entity", "action", "effect"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "entity": { "$ref": "#/$defs/EntityRef" },
+        "action": { "$ref": "#/$defs/ActionName" },
+        "effect": { "$ref": "#/$defs/Effect" },
+        "scope": { "$ref": "#/$defs/Scope" },
+        "condition": {
+          "description": "Политика на запись (Expression). Контекст по действию: view/export -> readPolicy, create -> createPolicy, edit и action:<name> -> editPolicy, delete -> deletePolicy. Объединяется со scope через AND.",
+          "$ref": "expression.schema.json#/$defs/Expression"
+        },
+        "description": { "$ref": "common.schema.json#/$defs/TranslationKey" },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    },
+    "FieldPermission": {
+      "description": "Право роли на поле. access=view — видеть значение; access=edit — передавать значение в create/edit (подразумевает view). Невидимое поле не возвращается в ответах и не меняется при записи; код пакета пишет его только через asSystem() (ADR-0015).",
+      "type": "object",
+      "required": ["id", "entity", "field", "access", "effect"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/ElementId" },
+        "entity": { "$ref": "#/$defs/EntityRef" },
+        "field": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "access": { "enum": ["view", "edit"] },
+        "effect": { "$ref": "#/$defs/Effect" },
+        "condition": {
+          "description": "Условие по записи и пользователю (например, amount меняется, только пока status = draft).",
+          "$ref": "expression.schema.json#/$defs/Expression"
+        },
+        "layer": { "$ref": "#/$defs/LayerSource" }
+      },
+      "additionalProperties": false
+    },
+    "Decision": {
+      "description": "Скомпилированное решение: константа или условие.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "expression.schema.json#/$defs/Expression" }
+      ]
+    },
+    "CompiledPolicy": {
+      "description": "Форма, в которой Identity & Access отдаёт доменному сервису скомпилированные роли (ADR-0034) для пары (entity, набор ролей): scope раскрыты в Expression, allow объединены через or, deny — через and not. SQL строит Record Repository доменного сервиса (ADR-0020). Кеш сбрасывается по PoliciesChanged и SchemaChanged. Детали формата — Предложение v0.",
+      "type": "object",
+      "required": ["entity", "roleSetHash", "policyVersion", "actions", "fields"],
+      "properties": {
+        "entity": { "$ref": "#/$defs/EntityRef" },
+        "roleIds": { "type": "array", "items": { "type": "string" } },
+        "roleSetHash": { "type": "string" },
+        "policyVersion": { "description": "Монотонная версия политик в Identity & Access.", "type": "integer" },
+        "schemaRevision": { "description": "Ревизия описания сущности, по которой проверены пути.", "type": "integer" },
+        "userAttributes": {
+          "description": "Какие user.* использует политика: доменный сервис запрашивает/кладёт их в контекст запроса.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "actions": {
+          "description": "Ключ — ActionName (view, edit, action:merge, ...).",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/ActionName" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["decision"],
+            "properties": {
+              "decision": { "$ref": "#/$defs/Decision" },
+              "sqlTranslatable": { "type": "boolean" },
+              "usesNew": { "description": "Условие ссылается на new.* или changed*: проверяется после применения изменений.", "type": "boolean" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["view", "edit"],
+            "properties": {
+              "view": { "$ref": "#/$defs/Decision" },
+              "edit": { "$ref": "#/$defs/Decision" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

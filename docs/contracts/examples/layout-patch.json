@@ -1,0 +1,71 @@
+{
+  "$schema": "https://bearap.dev/contracts/layout-layers.schema.json",
+  "id": "acme_fns_check.contactDetailVerify",
+  "layoutId": "crm_contacts/contact-detail",
+  "layer": "extensionPackage",
+  "source": {
+    "module": "acme_fns_check",
+    "version": "1.0.0"
+  },
+  "basedOn": {
+    "module": "crm_contacts",
+    "version": "1.4.0"
+  },
+  "description": "Кнопка «Проверить в реестре» после стандартной кнопки save карточки контакта.",
+  "operations": [
+    {
+      "id": "addVerifyButton",
+      "op": "insertAfter",
+      "elementId": "save",
+      "element": {
+        "id": "acme_fns_check.verifyInRegistry",
+        "label": "acme_fns_check.LBL_VERIFY_IN_REGISTRY",
+        "icon": "shield-check",
+        "variant": "secondary",
+        "guard": {
+          "expression": {
+            "field": "record.acmeFnsCheckInn",
+            "operator": "isNotEmpty"
+          },
+          "effect": "disable",
+          "message": "acme_fns_check.ERR_INN_REQUIRED"
+        },
+        "intents": [
+          {
+            "intentArea": "modal",
+            "intentType": "acme.acme_fns_check.registryCheck",
+            "size": "medium",
+            "request": {
+              "url": "/api/v1/crm_contacts.contact/{{record.id}}/actions/acme_fns_check.verify",
+              "requestParams": {
+                "contactId": "{{record.id}}"
+              }
+            }
+          }
+        ]
+      },
+      "fallback": {
+        "parentId": "mainActions",
+        "collection": "buttons"
+      }
+    },
+    {
+      "id": "addInnField",
+      "op": "append",
+      "parentId": "commonRow3",
+      "element": {
+        "id": "acme_fns_check.inn",
+        "type": "field",
+        "field": "acmeFnsCheckInn"
+      }
+    },
+    {
+      "id": "renameDuplicate",
+      "op": "update",
+      "elementId": "duplicate",
+      "set": {
+        "label": "acme_fns_check.LBL_DUPLICATE_WITH_CHECK"
+      }
+    }
+  ]
+}
