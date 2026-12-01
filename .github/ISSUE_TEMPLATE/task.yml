@@ -1,0 +1,45 @@
+name: Задача
+description: Единица работы для исполнителя (docs/process/task-lifecycle.md)
+labels: ["status:triage"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Цель
+      description: 1–2 предложения — зачем эта задача.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Проверяемые пункты. Каждый станет тестом.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Вне области задачи
+      description: Что явно не делать в этой задаче.
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: Ссылки
+      description: ADR, контракты, термины глоссария, связанные задачи.
+      placeholder: "ADR-0029, docs/contracts/record-api.md"
+    validations:
+      required: true
+  - type: textarea
+    id: deps
+    attributes:
+      label: Зависимости
+      description: "`Blocked by #N` — по одной на строку. Пусто, если зависимостей нет."
+  - type: textarea
+    id: notes
+    attributes:
+      label: Заметки
+      description: Контекст, гипотезы, логи (для bug и release-blocker — ссылка на упавший запуск CI).

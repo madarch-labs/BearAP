@@ -1,0 +1,27 @@
+name: Эпик
+description: Цель владельца, которую архитектор нарежет на задачи
+labels: ["type:epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Цель
+      description: Какой результат нужен и для кого.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Что входит и что не входит
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: Ссылки
+      description: ADR, контракты, документы.
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Задачи
+      description: Заполняет архитектор после нарезки — список `- [ ] #N`.

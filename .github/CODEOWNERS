@@ -1,0 +1,11 @@
+# Любой PR в dev требует одобрения архитектора (ADR-0038).
+*                   @bearap-architect
+
+# Правила процесса и CI меняет только владелец.
+/AGENTS.md          @SidorkinAlex
+/CLAUDE.md          @SidorkinAlex
+/docs/agents/       @SidorkinAlex
+/docs/process/      @SidorkinAlex
+/.github/           @SidorkinAlex
+/LICENSE            @SidorkinAlex
+/docs/adr/          @SidorkinAlex
