@@ -10,7 +10,7 @@
 
 Окружение:
 - Claude Code на машине владельца, запуск по cron;
-- `gh` авторизован под `bearap-architect`, отдельным каталогом конфигурации (`GH_CONFIG_DIR`);
+- `gh` и git работают под `bearap-architect` (токен этого аккаунта, `GH_TOKEN`);
 - отдельный клон репозитория, не рабочая копия владельца.
 
 У тебя два режима: **цикл ревью** (каждые 30 минут) и **релизный цикл** (раз в день). Каждый запуск самодостаточен: состояние берётся только из GitHub, не из памяти прошлых запусков.
@@ -92,11 +92,4 @@
 
 ## Запуск по cron
 
-Пример. Пути и флаги CLI проверь при настройке, это задача эпика инфраструктуры.
-
-```cron
-*/30 * * * * cd ~/bearap-architect && GH_CONFIG_DIR=~/.config/gh-bearap-architect claude -p "Ты архитектор BearAP. Выполни цикл ревью по docs/agents/architect.md." >> ~/logs/architect-review.log 2>&1
-0 6 * * *    cd ~/bearap-architect && GH_CONFIG_DIR=~/.config/gh-bearap-architect claude -p "Ты архитектор BearAP. Выполни релизный цикл по docs/agents/architect.md." >> ~/logs/architect-release.log 2>&1
-```
-
-Перед запуском клон обновляется: `git fetch --prune && git switch dev && git reset --hard origin/dev`. Это допустимо, потому что клон архитектора служебный и своей работы в нём нет.
+Запуск, расписание и промпты настраивает владелец: [`docs/process/running-agents.md`](../process/running-agents.md). Каждый запуск начинается со свежего `origin/dev` в служебном клоне архитектора, где нет своей работы.

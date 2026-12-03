@@ -7,3 +7,6 @@ __pycache__/
 .idea/
 .vscode/
 *.swp
+
+# Локальные скрипты запуска агентов (не публикуются, см. docs/process/running-agents.md)
+agents-local/
