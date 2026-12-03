@@ -73,9 +73,9 @@ gitGraph
 
 | Ветка | Правила |
 |---|---|
-| `dev` | Запрет удаления и force push. Только через PR с 1 одобрением от code owner (`bearap-architect`, см. `.github/CODEOWNERS`). Обязательные проверки `check`, `integration`, `contracts`, `tdd-evidence`. Merge queue (squash). Обойти правила через PR может только команда `bearap-architects` — это нужно для back-merge |
-| `main` | Запрет удаления и force push. Только через PR. Обязательные проверки, включая `e2e`, `load` и `release-source` (PR должен идти из `release/*`). Изменять ветку может только команда `bearap-architects` и администраторы |
-| `release/*` | Запрет удаления и force push. Создавать ветку может только `bearap-architects` |
+| `dev` | Запрет удаления и force push. Только через PR с 1 одобрением от code owner (`bearap-architect`, см. `.github/CODEOWNERS`). Обязательные проверки `check`, `integration`, `contracts`, `tdd-evidence`. Merge queue (squash). Обойти правила через PR может только роль репозитория Maintain (её имеет только `bearap-architect`) и администраторы — это нужно для back-merge |
+| `main` | Запрет удаления и force push. Только через PR. Обязательные проверки, включая `e2e`, `load` и `release-source` (PR должен идти из `release/*`). Изменять ветку может только роль Maintain (`bearap-architect`) и администраторы |
+| `release/*` | Запрет удаления и force push. Создавать ветку может только роль Maintain (`bearap-architect`) и администраторы |
 
 Merge queue и rulesets требуют, чтобы workflow CI реагировал на событие `merge_group`. Это одна из задач эпика [«Инфраструктура разработки»](bootstrap-epic.md).
 

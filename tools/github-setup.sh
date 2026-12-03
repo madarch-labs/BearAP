@@ -19,7 +19,6 @@ REPO="${REPO:-BearAP}"
 OWNER_LOGIN="${OWNER_LOGIN:-SidorkinAlex}"
 ARCHITECT_LOGIN="${ARCHITECT_LOGIN:-bearap-architect}"
 WORKER_LOGIN="${WORKER_LOGIN:-bearap-worker}"
-ARCHITECTS_TEAM="${ARCHITECTS_TEAM:-bearap-architects}"
 DRY_RUN="${DRY_RUN:-0}"
 
 WITH_CI=0
@@ -50,7 +49,13 @@ api() {
   gh api "$@"
 }
 
-user_exists() { gh api "users/$1" --silent 2>/dev/null; }
+# Новые и переименованные аккаунты GitHub какое-то время отдаёт 404 по users/<login>,
+# поэтому проверяем ещё доступ к репозиторию и приглашения (видно администратору).
+user_exists() {
+  gh api "users/$1" --silent 2>/dev/null ||
+    gh api "$R/collaborators/$1" --silent 2>/dev/null ||
+    [[ -n "$(gh api "$R/invitations" --jq ".[] | select(.invitee.login == \"$1\") | .id" 2>/dev/null)" ]]
+}
 
 checks_json() {
   local first=1
@@ -125,26 +130,22 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-log "Команда $ARCHITECTS_TEAM и доступы агентов"
-if ! gh api "orgs/$ORG/teams/$ARCHITECTS_TEAM" --silent 2>/dev/null; then
-  api -X POST "orgs/$ORG/teams" -f name="$ARCHITECTS_TEAM" -f privacy=closed \
-    -f description="Агент-архитектор BearAP (ADR-0038)" >/dev/null
-fi
-api -X PUT "orgs/$ORG/teams/$ARCHITECTS_TEAM/repos/$ORG/$REPO" -f permission=push >/dev/null
-
-if user_exists "$ARCHITECT_LOGIN"; then
-  api -X PUT "orgs/$ORG/teams/$ARCHITECTS_TEAM/memberships/$ARCHITECT_LOGIN" -f role=member >/dev/null
-else
-  warn "Аккаунт $ARCHITECT_LOGIN не найден — добавьте его в команду $ARCHITECTS_TEAM после создания и перезапустите скрипт."
-fi
-
-if user_exists "$WORKER_LOGIN"; then
-  api -X PUT "$R/collaborators/$WORKER_LOGIN" -f permission=push >/dev/null
-else
-  warn "Аккаунт $WORKER_LOGIN не найден — пригласите его с правом write после создания и перезапустите скрипт."
-fi
-
-team_id="$(gh api "orgs/$ORG/teams/$ARCHITECTS_TEAM" --jq .id 2>/dev/null || echo 0)"
+log "Доступы агентов: архитектор — maintain, исполнитель — write (прямые соавторы репозитория)"
+# Агенты — не участники организации, а соавторы репозитория. Обходить правила
+# может роль репозитория Maintain (её получает только архитектор) и администраторы.
+# Если приглашение не принято, PUT обновляет права в приглашении.
+grant() { # login permission
+  if user_exists "$1"; then
+    api -X PUT "$R/collaborators/$1" -f permission="$2" >/dev/null
+    if gh api "$R/invitations" --jq ".[] | select(.invitee.login == \"$1\") | .id" 2>/dev/null | grep -q .; then
+      warn "$1: приглашение в репозиторий ещё не принято — https://github.com/$ORG/$REPO/invitations (войти под $1)."
+    fi
+  else
+    warn "Аккаунт $1 не найден — создайте его и перезапустите скрипт."
+  fi
+}
+grant "$ARCHITECT_LOGIN" maintain
+grant "$WORKER_LOGIN" push
 
 # ---------------------------------------------------------------------------
 # Создать или обновить ruleset по имени. Тело — JSON из stdin.
@@ -161,9 +162,9 @@ upsert_ruleset() {
   fi
 }
 
+# Встроенные роли репозитория: 2 — Maintain, 5 — Admin.
 architects_bypass() { # mode
-  printf '[{"actor_type":"Team","actor_id":%s,"bypass_mode":"%s"},{"actor_type":"OrganizationAdmin","actor_id":1,"bypass_mode":"always"}]' \
-    "$team_id" "$1"
+  printf '[{"actor_type":"RepositoryRole","actor_id":2,"bypass_mode":"%s"},{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"always"},{"actor_type":"OrganizationAdmin","actor_id":1,"bypass_mode":"always"}]' "$1"
 }
 
 if [[ $WITH_CI == 1 ]]; then
