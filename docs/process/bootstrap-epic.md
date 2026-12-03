@@ -7,8 +7,8 @@
 ## Ручные шаги владельца (не задачи агентов)
 
 - **M1.** Создать аккаунты `bearap-architect` и `bearap-worker`, выпустить fine-grained токены только на `madarch-labs/BearAP` (`Contents`, `Pull requests`, `Issues`: read/write), запустить `tools/github-setup.sh`.
-- **M2.** Настроить клон архитектора, `GH_CONFIG_DIR` и cron на своей машине ([`architect.md`](../agents/architect.md#запуск-по-cron)).
-- **M3.** Развернуть исполнителей OpenCode на серверах, у каждого свой `BEARAP_AGENT_ID`.
+- **M2.** Установить архитектора на своей машине и включить cron ([`running-agents.md`](running-agents.md#4-архитектор--на-вашей-машине)).
+- **M3.** Развернуть исполнителей на серверах ([`running-agents.md`](running-agents.md#5-исполнители-opencode-на-серверах)).
 - **M4.** Зарегистрировать эфемерный self-hosted раннер с меткой `bearap-load` под отдельным пользователем.
 
 ## Задачи
