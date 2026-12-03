@@ -8,6 +8,7 @@
 | [`branching-and-release.md`](branching-and-release.md) | Ветки, merge queue, релизный цикл, back-merge, защита веток |
 | [`testing.md`](testing.md) | TDD, проверка `tdd-evidence`, пирамида тестов, конвейер CI, интерфейс `Makefile` |
 | [`bootstrap-epic.md`](bootstrap-epic.md) | Черновик задач первого эпика «Инфраструктура разработки» |
+| [`running-agents.md`](running-agents.md) | Инструкция владельца: как и с какими промптами запускать архитектора и исполнителей |
 | [`../agents/worker.md`](../agents/worker.md) | Инструкция исполнителя |
 | [`../agents/architect.md`](../agents/architect.md) | Инструкция архитектора |
 
